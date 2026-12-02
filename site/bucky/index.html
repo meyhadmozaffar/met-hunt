@@ -1285,7 +1285,7 @@ function questTeamsJoin(h){
   return `<section class="route"><h3>You're invited</h3><h2>${esc(h.name)}</h2><p class="start">Teams are racing the same stops. Join a team, or start your own. Each team's captain enters its answers.</p></section>
   <form class="panel" id="playerForm" onsubmit="return false"><label class="f" for="playerName">Your name<input type="text" id="playerName" maxlength="40" autocomplete="off" value="${esc(S.draft.player??S.myName??(S.user&&S.user.displayName)??"")}"></label></form>
   ${L.length?`<section class="panel"><h3>Join a team</h3><div class="row">${L.map(t=>{const n=rosterNames(t).length;return `<button class="btn ghost sm" type="button" data-rejoin="${esc(t.id)}" ${S.busy?"disabled":""}>${esc(t.name)} <span class="muted" style="font-weight:500">· ${n} player${n===1?"":"s"}</span></button>`}).join("")}</div>${S.msg.rejoin?`<p class="msg bad">${esc(S.msg.rejoin)}</p>`:""}</section>`:""}
-  <form class="panel" id="newTeamForm"><h3>Start a new team</h3><label class="f" for="newTeamName">Team name<input type="text" id="newTeamName" maxlength="40" autocomplete="off" placeholder="e.g. The Glow-Ups" value="${esc(S.draft.newTeam||"")}"></label>
+  <form class="panel" id="newTeamForm"><h3>Start a new team</h3><label class="f" for="newTeamName">Team name<input type="text" id="newTeamName" maxlength="40" autocomplete="off" placeholder="e.g. The Night Owls" value="${esc(S.draft.newTeam||"")}"></label>
   <p class="small muted">You'll be the captain. Teammates join from the same invite link.</p>
   <div class="row"><button class="btn" type="submit" ${S.busy?"disabled":""}>Start our team</button></div>${S.msg.newteam?`<p class="msg bad">${esc(S.msg.newteam)}</p>`:""}</form>`;
 }
@@ -1411,7 +1411,7 @@ boot();
    and ends at the Temple of Dendur. The host's hunt comes with five teams; players type their name, pick any team,
    and anyone can choose to be a team's captain. */
 (function(){
-  const HUNT="bucky-birthday",DEMO=false;
+  const HUNT="bucky-birthday";
   key();
   /* Birthday stop from the Met's collection data (object 252884, on view in gallery 169). */
   clueById.constantine={id:"constantine",title:"Feeling like royalty",where:"Greek and Roman Art, Floor 1",
@@ -1700,18 +1700,10 @@ boot();
     try{await S.db.doc("hunts/"+HUNT).set(h);S.hunts[HUNT]={id:HUNT,...h};questRoute(S.hunts[HUNT]);
       for(let i=0;i<TEAM_ROUTES.length;i++){const id="t"+(i+1);
         await S.db.doc(`hunts/${HUNT}/teams/${id}`).set({id,name:"Team "+(i+1),route:"q-"+HUNT+"-"+TEAM_ROUTES[i],createdAt:now+i,startedAt:now,hints:{},roster:[],members:[],captainUid:null})}
-      if(DEMO)await demoSample(now);
-      return true}
+            return true}
     catch(e){S.err="Couldn't open the hunt. Check your connection and reload.";render();return false}
   }
-  /* demo only: two teams already playing, so the leaderboard has someone to race */
-  async function demoSample(now){
-    const sample=[["t3",["Aisha","Maya","Lena"],3],["t4",["Jordan","Sam"],2]];
-    for(const [tid,roster,solved] of sample){const v=TEAM_ROUTES[+tid.slice(1)-1],L=VARIANTS[v];
-      await S.db.doc(`hunts/${HUNT}/teams/${tid}`).update({roster,members:[],captainUid:"sample-"+tid,captainName:roster[0]});
-      for(let i=0;i<solved;i++){const sid=subId(tid,L[i]);await S.db.doc(`hunts/${HUNT}/subs/${sid}`).set({id:sid,team:tid,clue:L[i],route:"q-"+HUNT+"-"+v,type:"text",text:"",hints:0,status:"correct",points:100,at:now+i})}}
-  }
-  const wantHost=DEMO||location.hash==="#host";
+    const wantHost=location.hash==="#host";
   S.bdHunt=null;let bdUnsub=null,went=false,creating=false;
   function watchHunt(){
     if(bdUnsub||!S.db||!S.user)return;
