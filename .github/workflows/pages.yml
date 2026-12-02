@@ -1,4 +1,4 @@
-name: Deploy Bucky's Birthday Tour to GitHub Pages
+name: Deploy to GitHub Pages (Bucky's Birthday Tour at /bucky/)
 
 on:
   push:
@@ -29,8 +29,8 @@ jobs:
           KEY: ${{ secrets.FIREBASE_WEB_API_KEY }}
         run: |
           if [ -z "$KEY" ]; then echo "::error::Add the FIREBASE_WEB_API_KEY repository secret"; exit 1; fi
-          sed -i "s|PASTE_NEW_API_KEY|$KEY|" site/index.html
-          if grep -q PASTE_NEW_API_KEY site/index.html; then exit 1; fi
+          grep -rl PASTE_NEW_API_KEY site | xargs -r sed -i "s|PASTE_NEW_API_KEY|$KEY|"
+          if grep -rq PASTE_NEW_API_KEY site; then exit 1; fi
 
       - uses: actions/configure-pages@v5
 
