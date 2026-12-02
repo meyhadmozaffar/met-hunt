@@ -79,15 +79,18 @@ service cloud.firestore {
         allow read: if signedIn();
         allow create: if isAdmin() || (signedIn() && huntOpen(h)
           && request.resource.data.id == t
-          && request.resource.data.captainUid == request.auth.uid
-          // a player-built hunt: only its owner adds teams, unless it was set up for competing teams
-          && (hunt(h).get('kind', 'event') != 'quest' || hunt(h).owner == request.auth.uid
-              || hunt(h).get('teams', false) == true));
+          && ((request.resource.data.captainUid == request.auth.uid
+               // a player-built hunt: only its owner adds teams, unless it was set up for competing teams
+               && (hunt(h).get('kind', 'event') != 'quest' || hunt(h).owner == request.auth.uid
+                   || hunt(h).get('teams', false) == true))
+              // the owner of a player-built hunt can set up teams with no captain yet
+              || (hunt(h).get('kind', 'event') == 'quest' && hunt(h).owner == request.auth.uid
+                  && request.resource.data.get('captainUid', null) == null)));
         allow update: if isAdmin() || (signedIn() && huntOpen(h) && (
           // anyone joining: roster and member list
           changed().hasOnly(['roster', 'members', 'startedAt'])
           // the listed captain taking a team the organizer made
-          || (changed().hasOnly(['roster', 'members', 'startedAt', 'captainUid'])
+          || (changed().hasOnly(['roster', 'members', 'startedAt', 'captainUid', 'captainName'])
               && resource.data.get('captainUid', null) == null
               && request.resource.data.captainUid == request.auth.uid)
           // the captain: team name and hints
