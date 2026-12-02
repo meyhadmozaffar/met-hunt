@@ -1410,17 +1410,21 @@ boot();
    Each stop reuses a hand-written stop's question and answer (Constantine, Labille-Guiard and L'Arlésienne come from the Met's collection data), with clues written around Bucky's interests. */
 (function(){
   const STOPS=[
-    ["c10","Prewar doesn't begin to cover it","Forget prewar buildings: this tomb chapel went up in Egypt more than 4,000 years ago, and now it stands in Manhattan. You can walk right inside."],
-    ["a4","Glow-up goals","Bucky knows good skin when she sees it. This little blue hippo is almost 4,000 years old and his glaze is still flawless. Find him in his own case."],
-    ["w0","Hometown hero","Every born-and-raised New Yorker should know the building this golden goddess used to stand on. Find her balanced on one toe."],
-    ["c9","Eat the rich","Eat the rich, starting with this bank. Its marble front once stood on a very famous Manhattan street, and Bucky may have opinions about it."],
-    ["constantine","Feeling like royalty","Bucky's not big on emperors, but it's her birthday, so she gets to feel like royalty today. Go meet a real one: a larger-than-life marble head of a Roman ruler."],
-    ["c2","Solidarity on the lunch break","Solidarity with the workers: Bruegel painted peasants bringing in the wheat harvest, while some of them finally stop for lunch."],
-    ["labille","Hot girls for Zohran","Hot girls for Zohran, 1785 edition: a woman artist painted herself at her easel with two of her women students, the original girl squad. She fought to get more women into France's Royal Academy."],
-    ["e1","She wore the pants","One of the biggest canvases in the 19th-century galleries shows horses being shown off at a Paris horse market. The artist got police permission to wear trousers so she could sketch there."],
-    ["arlesienne","Not a wrinkle in sight","Bucky would approve of this complexion. Van Gogh painted a café owner from Arles, her chin resting on her hand, with books on the table in front of her."],
-    ["a8","The community's favorite host","Bucky's a celebrity in the community, and this room was built for welcoming guests: a whole wood-paneled reception room from 18th-century Damascus."],
-    ["c1","Step one: hydrate","Every good skincare routine starts with water. Finish somewhere calm: a stone basin filled with still water in the Japanese galleries."]];
+    ["c10","Prewar doesn't begin to cover it","Forget prewar buildings: this tomb chapel went up in Egypt more than 4,000 years ago, and now it stands in Manhattan. You can walk right inside.",{text:"Find Bucky's historical doppelgänger in the Egyptian galleries"}],
+    ["a4","Glow-up goals","Bucky knows good skin when she sees it. This little blue hippo is almost 4,000 years old and his glaze is still flawless. Find him in his own case.",{text:"Find someone in the Egyptian galleries who desperately needs a derm consult"}],
+    ["w0","Hometown hero","Every born-and-raised New Yorker should know the building this golden goddess used to stand on. Find her balanced on one toe.",{text:"Take a pic of a man in the American Wing Bucky would risk it all for"}],
+    ["c9","Eat the rich","Eat the rich, starting with this bank. Its marble front once stood on a very famous Manhattan street, and Bucky may have opinions about it.",{text:"Find an artwork that represents Bucky's biggest red flag"}],
+    ["e4","Mother knows best","Powerful women only: this ivory pendant mask honors a queen mother who helped her son win the throne and earned her own title for it.",{text:"Find a stranger dressed in Bucky core"}],
+    ["constantine","Feeling like royalty","Bucky's not big on emperors, but it's her birthday, so she gets to feel like royalty today. Go meet a real one: a larger-than-life marble head of a Roman ruler.",{text:"Take a pic of an emperor Bucky would risk it all for"}],
+    ["d1","The original party animal","It's a birthday, so find the original party animal: a god riding a panther across a Roman marble coffin, surrounded by figures of the four seasons.",{text:"Find a Greek or Roman god Bucky would swipe right on"}],
+    ["c2","Solidarity on the lunch break","Solidarity with the workers: Bruegel painted peasants bringing in the wheat harvest, while some of them finally stop for lunch.",{text:"Find a painting that summarizes Bucky's dating history"}],
+    ["labille","Hot girls for Zohran","Hot girls for Zohran, 1785 edition: a woman artist painted herself at her easel with two of her women students, the original girl squad. She fought to get more women into France's Royal Academy.",{text:"Film a 15-second stand-up bit reviewing this painting as if you're Bucky",video:true}],
+    ["e1","She wore the pants","One of the biggest canvases in the 19th-century galleries shows horses being shown off at a Paris horse market. The artist got police permission to wear trousers so she could sketch there.",{text:"Find a historical figure Bucky would absolutely roast"}],
+    ["b5","Birthday dance floor","Every birthday needs a dancer. She's fourteen, cast in bronze, and wears a real tutu.",{text:"Find Bucky's historical doppelgänger in the 19th-century galleries"}],
+    ["arlesienne","Not a wrinkle in sight","Bucky would approve of this complexion. Van Gogh painted a café owner from Arles, her chin resting on her hand, with books on the table in front of her.",{text:"Find a portrait in this room that desperately needs a derm consult"}],
+    ["a8","The community's favorite host","Bucky's a celebrity in the community, and this room was built for welcoming guests: a whole wood-paneled reception room from 18th-century Damascus.",{text:"Find a stranger dressed in Bucky core"}],
+    ["a3","Risking it all","Talk about risking it all: a famous winter river crossing, packed into one of the biggest paintings in the American Wing.",{text:"Find a founding father Bucky would swipe right on"}],
+    ["c1","Step one: hydrate","Every good skincare routine starts with water. Finish somewhere calm: a stone basin filled with still water in the Japanese galleries.",{text:"Find an artwork that represents Bucky's biggest red flag"}]];
   key();const ids=[];
   /* Birthday stop from the Met's collection data (object 252884, on view in gallery 169). */
   clueById.constantine={id:"constantine",title:"Feeling like royalty",where:"Greek and Roman Art, Floor 1",
@@ -1448,10 +1452,10 @@ boot();
     ah:[],kh:["a3d644f8b2fcd829e857", "da8a552630bd0674f24c", "d1823b99ef7113e995c1", "54eec124a6399787eb85"],url:"https://www.metmuseum.org/art/collection/search/436840"};
   POOL.labille=["EP",2,80,11,2];KEY.labille={key:"Adélaïde Labille-Guiard · Self-Portrait with Two Pupils (Gallery 632)"};
   POOL.constantine=["GR",1,40,-112,2];KEY.constantine={key:"Constantine I · Marble portrait head of the Emperor Constantine I (Gallery 169)"};
-  STOPS.forEach(([base,title,riddle],i)=>{const b=clueById[base];if(!b)return;const id="bd"+(i+1);
-    clueById[id]={...b,id,title:title||b.title,riddle:riddle||b.riddle};POOL[id]=POOL[base];THEME_OF[id]=["bday"];KEY[id]=KEY[base];ids.push(id)});
+  STOPS.forEach(([base,title,riddle,challenge],i)=>{const b=clueById[base];if(!b)return;const id="bd"+(i+1);
+    clueById[id]={...b,id,title:title||b.title,riddle:riddle||b.riddle,challenge};POOL[id]=POOL[base];THEME_OF[id]=["bday"];KEY[id]=KEY[base];ids.push(id)});
   const hv=ids.find(id=>clueById[id].hints&&id&&clueById[id].title==="Solidarity on the lunch break");if(hv)clueById[hv].hints=[clueById[hv].hints[0],"Gallery 638"];
-  const T={id:"bday",name:"Bucky's Birthday Tour",blurb:"Skincare, New York, solidarity and feminism, picked for Bucky.",min:90,diff:"medium",fixed:ids,team:"Bucky's Birthday Crew"};
+  const T={id:"bday",name:"Bucky's Birthday Tour",blurb:"Skincare, New York, solidarity and feminism, picked for Bucky.",min:120,diff:"medium",fixed:ids,team:"Bucky's Birthday Crew"};
   THEMES.splice(1,0,T);
   const _bq=buildQuest;
   buildQuest=function(diff,minutes,seed,theme,seen){const t=themeById(theme);if(!t.fixed)return _bq(diff,minutes,seed,theme,seen);
@@ -1462,13 +1466,32 @@ boot();
   const isTour=()=>isQuest()&&huntInfo().theme==="bday";
   const _box=questPhotoBox,_send=sendBonusPhoto,_rules=questRules;
   questPhotoBox=function(t,c,s){if(!isTour())return _box(t,c,s);
-    if(s.bonusPhoto==="saved")return `<p class="msg ok">Group photo saved. +${TEAM_BONUS} points.</p>`;
-    if(!amCaptain(t)||huntStatus()!=="live")return `<p class="small muted">A group photo with it earns +${TEAM_BONUS}.</p>`;
+    const chg=c.challenge||{text:"Take a group photo with it"};
+    if(s.bonusPhoto==="saved")return `<p class="msg ok"><b>Bonus done:</b> ${esc(chg.text)}. +${TEAM_BONUS} points.</p>`;
+    if(!amCaptain(t)||huntStatus()!=="live")return `<p class="small muted bonusq"><b>Bonus challenge · +${TEAM_BONUS}:</b> ${esc(chg.text)}. Your captain saves it.</p>`;
+    if(chg.video)return `<div class="answer bonusq"><p><b>Bonus challenge · +${TEAM_BONUS}</b><br>${esc(chg.text)}.</p><p class="small muted">Film it on a phone, then tap below. Keep the video to show Bucky!</p>
+      <div class="row"><button class="btn sm" data-bvideo="${c.id}" ${S.busy?"disabled":""}>${S.confirm==="vid:"+c.id?"Tap again to confirm":"We filmed it · +"+TEAM_BONUS}</button></div></div>`;
     const d=S.draft[c.id]||{};
-    return `<div class="answer"><label class="f" for="bp-${c.id}">Take a group photo with it for +${TEAM_BONUS}<input type="file" id="bp-${c.id}" data-bphoto="${c.id}" accept="image/*" capture="environment"></label>
-    ${d.bphoto?`<img class="preview" src="${d.bphoto}" alt="Your photo">`:""}
-    <div class="row"><button class="btn sm" data-bsubmit="${c.id}" ${!d.bphoto||S.busy?"disabled":""}>Save group photo · +${TEAM_BONUS}</button></div>
+    return `<div class="answer bonusq"><label class="f" for="bp-${c.id}"><span><b>Bonus challenge · +${TEAM_BONUS}</b><br>${esc(chg.text)}. Snap it and upload it here.</span><input type="file" id="bp-${c.id}" data-bphoto="${c.id}" accept="image/*" capture="environment"></label>
+    ${d.bphoto?`<img class="preview" src="${d.bphoto}" alt="Your bonus photo">`:""}
+    <div class="row"><button class="btn sm" data-bsubmit="${c.id}" ${!d.bphoto||S.busy?"disabled":""}>Save bonus photo · +${TEAM_BONUS}</button></div>
     ${S.msg["b"+c.id]?`<p class="msg ${S.msg["b"+c.id][0]}">${esc(S.msg["b"+c.id][1])}</p>`:""}</div>`};
+  /* the filmed stand-up bit: honor system, nothing uploaded */
+  async function sendBonusVideo(cid){
+    const t=myTeam();if(!amCaptain(t)||huntStatus()!=="live")return;const id=subId(t.id,cid),s=S.subs[id];
+    if(!s||s.status!=="correct"||s.bonusPhoto==="saved")return;
+    if(S.confirm!=="vid:"+cid){S.confirm="vid:"+cid;return render()}
+    S.confirm=null;S.busy=true;render();
+    const patch={bonusPhoto:"saved",teamBonus:true,teamPhoto:true,points:(s.points||0)+TEAM_BONUS,bonusAt:Date.now()};
+    try{await HD.doc("subs/"+id).update(patch);S.subs[id]={...s,...patch};postScore()}catch(e){S.busy=false;return fail(e,"b"+cid)}
+    S.busy=false;render();
+  }
+  document.addEventListener("click",e=>{const v=e.target.closest("[data-bvideo]");if(v)sendBonusVideo(v.dataset.bvideo)});
+  /* show each stop's challenge before it is solved too */
+  const _clueBody=clueBody;
+  clueBody=function(t,c,s,n){let h=_clueBody(t,c,s,n);
+    if(isTour()&&c.challenge&&!(s&&(s.status==="correct"||s.status==="skipped")))h+=`<p class="small muted bonusq"><b>Bonus after you solve it · +${TEAM_BONUS}:</b> ${esc(c.challenge.text)}.</p>`;
+    return h};
   sendBonusPhoto=async function(cid){if(!isTour())return _send(cid);
     const t=myTeam();if(!amCaptain(t)||huntStatus()!=="live")return;const id=subId(t.id,cid),s=S.subs[id],d=S.draft[cid]||{};
     if(!s||s.status!=="correct"||s.bonusPhoto==="saved"||!d.bphoto)return;
@@ -1477,7 +1500,7 @@ boot();
     try{await HD.doc("photos/"+id+"-bonus").set({id:id+"-bonus",team:t.id,clue:cid,img:d.bphoto});await HD.doc("subs/"+id).update(patch);
       S.subs[id]={...s,...patch};S.draft[cid]={...d,bphoto:null};S.msg["b"+cid]=null;postScore()}catch(e){S.busy=false;return fail(e,"b"+cid)}
     S.busy=false;render()};
-  questRules=function(){const r=_rules();return isTour()?r.replace("After you solve a stop, add a photo to keep it on your profile.",`After you solve a stop, take a group photo with the object for <b>+${TEAM_BONUS} points</b>. It's saved to your profile too.`):r};
+  questRules=function(){const r=_rules();return isTour()?r.replace("After you solve a stop, add a photo to keep it on your profile.",`Every stop has a bonus challenge from Bucky. Once you solve the stop, the captain uploads the challenge photo for <b>+${TEAM_BONUS} points</b> (for the stand-up bit, just tap that you filmed it).`):r};
   /* "Build your own hunt" lives behind a button on the home page. */
   const _tours=toursPanel,_builder=builderPanel;
   toursPanel=function(){return `<section class="buildmore"><button type="button" class="btn ghost buildtoggle" data-buildtoggle="1" aria-expanded="${!!S.buildOpen}"><span>Build your own hunt</span><span aria-hidden="true">${S.buildOpen?"▴":"▾"}</span></button>${S.buildOpen?`<div class="buildbody">${_tours()}${_builder()}</div>`:""}</section>`};
@@ -1492,9 +1515,9 @@ boot();
     bdUnsub=S.db.doc("hunts/"+HUNT).onSnapshot(sn=>{S.bdHunt=sn.exists?{id:HUNT,...sn.data()}:false;maybeGo();if(S.view==="home")render()},()=>{S.bdHunt=false;render()});
   }
   async function createBday(){
-    const plan=buildQuest("medium",90,1,"bday"),now=Date.now();
+    const plan=buildQuest("medium",120,1,"bday"),now=Date.now();
     const h={kind:"quest",public:false,museum:"met",owner:uid(),name:T.name,date:new Date(now).toISOString().slice(0,10),status:"live",
-      difficulty:"medium",theme:"bday",teams:true,photoBonus:true,minutes:90,stops:plan.stops,est:plan.est,floors:plan.floors,startedAt:now,createdAt:now};
+      difficulty:"medium",theme:"bday",teams:true,photoBonus:true,minutes:120,stops:plan.stops,est:plan.est,floors:plan.floors,startedAt:now,createdAt:now};
     try{await S.db.doc("hunts/"+HUNT).set(h);S.hunts[HUNT]={id:HUNT,...h};return true}
     catch(e){S.err="Couldn't open the hunt. Check your connection and reload.";render();return false}
   }
@@ -1514,7 +1537,7 @@ boot();
     if(b===false)return `<section class="anniv">${top}<p>The hunt opens when the host starts it. This page updates by itself.</p></section>`;
     const ended=b.status==="ended";
     return `<section class="anniv">${top}
-    <p>${ended?"The hunt is over. See the final standings.":"Eleven stops picked for Bucky: a 4,000-year-old building you can walk into, a hippo with a famous glow, a hometown goddess, a bank to eat the rich, a Roman emperor fit for a birthday, workers on their lunch break, hot girls for Zohran, a trailblazing woman painter and a Van Gogh portrait with a flawless complexion. Join a team or start your own, and race the others on the live leaderboard. +25 for every group photo."}</p>
+    <p>${ended?"The hunt is over. See the final standings.":"Fifteen stops picked for Bucky: a 4,000-year-old building you can walk into, a hippo with a famous glow, a hometown goddess, a bank to eat the rich, a queen mother, a Roman emperor, the original party animal, hot girls for Zohran and more. Join a team or start your own and race the others on the live leaderboard, with a bonus challenge at every stop for +25."}</p>
     <div class="row"><a class="btn" href="#h-${HUNT}">${ended?"See the results":joined?"Back to the hunt":"Join the hunt"}</a></div></section>`};
   S.plan=null;
 })();
