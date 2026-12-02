@@ -319,7 +319,7 @@ function renderTabs(){
   if(S.view!=="hunt"){const n=[["home","#","Hunts"],["leaders","#leaders","Leaderboard"],["profile","#profile","Profile"]];if(isAdmin())n.push(["admin","#admin","Organizer"]);
     $("#tabs").innerHTML=n.map(([id,href,l])=>`<a role="tab" aria-selected="${S.view===id}" href="${href}">${l}</a>`).join("");return}
   const pend=Object.values(S.subs).filter(s=>s.status==="pending"||s.bonusPhoto==="pending").length;
-  const tabs=isQuest()?[["hunt","Hunt"],["team","Team"]]:[["hunt","Hunt"],["board","Leaderboard"],["team","Team"]];if(isAdmin()&&!isQuest())tabs.push(["judge","Judge"]);
+  const tabs=isQuest()?(huntInfo().teams?[["hunt","Hunt"],["board","Leaderboard"],["team","Team"]]:[["hunt","Hunt"],["team","Team"]]):[["hunt","Hunt"],["board","Leaderboard"],["team","Team"]];if(isAdmin()&&!isQuest())tabs.push(["judge","Judge"]);
   if(!tabs.find(t=>t[0]===S.tab))S.tab="hunt";
   $("#tabs").innerHTML=`<a class="back" href="#" aria-label="All hunts">←</a>`+tabs.map(([id,l])=>`<button role="tab" aria-selected="${S.tab===id}" data-tab="${id}">${l}${id==="judge"&&pend?`<span class="count">${pend}</span>`:""}</button>`).join("");
 }
@@ -488,10 +488,10 @@ function viewBoard(){
   else{html+=`<div class="lb">`;list.forEach(({t,s},i)=>{const r=routeById[t.route];
     html+=`<div class="lrow ${t.id===S.me?"me":""}" style="${cv(r)}"><span class="rank">${i+1}</span>
     <div class="lname"><b>${esc(t.name)}${captainOf(t)?` <span class="lcap">(${esc(captainOf(t))})</span>`:""}${t.id===S.me?' <span class="small muted" style="font-family:var(--sans);font-weight:500">(you)</span>':""}</b>
-    <div class="sub"><span class="tier">${tierFor(s.score)}</span><span class="rbadge" style="text-transform:none;letter-spacing:0;font-weight:500"><span class="dot"></span>${esc(r?.name||"")}</span><span>${s.solved}/${s.total} found${s.pending?` · ${s.pending} in review`:""}</span>${players(t)?`<span>${players(t)} players</span>`:""}</div></div>
+    <div class="sub">${isQuest()?"":`<span class="tier">${tierFor(s.score)}</span><span class="rbadge" style="text-transform:none;letter-spacing:0;font-weight:500"><span class="dot"></span>${esc(r?.name||"")}</span>`}<span>${s.solved}/${s.total} found${s.pending?` · ${s.pending} in review`:""}</span>${players(t)?`<span>${players(t)} player${players(t)===1?"":"s"}</span>`:""}</div></div>
     <div class="score"><b>${s.score}</b><span>${s.bonus?`incl. +${s.bonus} speed`:`${s.hints} hint${s.hints===1?"":"s"}`}</span></div>
     <div class="bar">${s.cells.map(c=>`<i class="${c}"></i>`).join("")}</div></div>`});html+=`</div>`}
-  html+=`<section class="rules"><h3>Ranks</h3><p class="small muted">Your title is based on your share of the ${MAX} possible points.</p><div class="tiers">${TIERS.map(([n,p])=>`<div><b>${n}</b>${Math.ceil(p*MAX)}+ pts</div>`).join("")}</div></section>`;
+  if(!isQuest())html+=`<section class="rules"><h3>Ranks</h3><p class="small muted">Your title is based on your share of the ${MAX} possible points.</p><div class="tiers">${TIERS.map(([n,p])=>`<div><b>${n}</b>${Math.ceil(p*MAX)}+ pts</div>`).join("")}</div></section>`;
   return html;
 }
 function viewTeam(){
@@ -779,6 +779,7 @@ document.addEventListener("click",e=>{
   else if(ds.bstart)startQuest();
   else if(ds.btheme){S.build={...S.build,theme:ds.btheme};render()}
   else if(ds.tour)pickTour(ds.tour);
+  else if(ds.bteams){S.build={...S.build,teams:ds.bteams==="1"};render()}
   else if(ds.lbrange){S.lb={...S.lb,range:ds.lbrange};loadLeaders()}
   else if(ds.lbtheme){S.lb={...S.lb,theme:ds.lbtheme};if(S.lb.range==="all")loadLeaders();else render()}
   else if(ds.invite)inviteFriends();
@@ -794,6 +795,7 @@ document.addEventListener("submit",async e=>{
   e.preventDefault();
   if(e.target.id==="emailForm")return sendEmailLink($("#email").value);
   if(e.target.id==="emailConfirmForm"){S.busy=true;await finishEmailLink($("#emailConfirm").value);S.busy=false;return render()}
+  if(e.target.id==="newTeamForm")return questNewTeam($("#newTeamName").value);
   if(e.target.id==="newHuntForm")return createHunt($("#nhName").value,$("#nhDate").value);
   if(e.target.id==="joinForm")joinTeam($("#teamName").value);
   if(e.target.id==="findForm"){const q=$("#findName").value;document.activeElement?.blur();S.msg.rejoin=null;S.find={q,matches:findPeople(q)};return render()}
@@ -818,6 +820,7 @@ document.addEventListener("input",e=>{
     box.innerHTML=m.length?`<div class="sugglist">${m.map(i=>{const p=S.claim.list[i];return `<button type="button" class="sugg" data-claim="${i}"><span><b>${esc(p.n)}</b></span><span class="muted">${esc(p.t)}</span></button>`}).join("")}</div>`:(nm(el.value).length>=2?`<p class="msg bad">No one by that name on this hunt's list.</p>`:"")}}
   else if(el.id==="findName"){S.draft.find=el.value;showSugg(el.value)}
   else if(el.id==="plistPaste"){S.plistText=el.value;S.plistDraft=el.value.trim()?parseText(el.value):null;S.msg.plist=null;render()}
+  else if(el.id==="newTeamName"){S.draft.newTeam=el.value;S.msg.newteam=null}
   else if(el.id==="playerName"){S.draft.player=el.value;S.msg.join=null;S.msg.rejoin=null}
   else if(el.id==="rename")S.draft.rename=el.value;
   else if(el.dataset.roster!=null){if(!S.draft.roster){const r=(myTeam()?.roster)||[];S.draft.roster=Array.from({length:ROSTER},(_,i)=>r[i]||"")}S.draft.roster[+el.dataset.roster]=el.value;S.msg.roster=null}
@@ -1219,6 +1222,7 @@ function builderPanel(){
   <div><p class="lbl">Theme</p><div class="lens" role="group" aria-label="Theme">${THEMES.map(t=>`<button type="button" class="len" data-btheme="${t.id}" aria-pressed="${B.theme===t.id}">${esc(t.name)}</button>`).join("")}</div></div>
   <div><p class="lbl">Difficulty</p><div class="opts" role="group" aria-label="Difficulty">${Object.entries(DIFF).map(([k,d])=>`<button type="button" class="opt" data-bdiff="${k}" aria-pressed="${B.diff===k}"><b>${d.label}</b><span>${esc(d.blurb)}</span></button>`).join("")}</div></div>
   <div><p class="lbl">About how long?</p><div class="lens" role="group" aria-label="Length">${MINUTES.map(m=>`<button type="button" class="len" data-bmin="${m}" aria-pressed="${B.min===m}">${fmtMin(m)}</button>`).join("")}</div></div>
+  <div><p class="lbl">Playing</p><div class="lens" role="group" aria-label="Playing"><button type="button" class="len" data-bteams="0" aria-pressed="${!B.teams}">As one group</button><button type="button" class="len" data-bteams="1" aria-pressed="${!!B.teams}">In competing teams</button></div></div>
   <div class="plan"><div class="hstats"><span><b>${plan.stops.length}</b> stops</span><span><b>${plan.stops.length*BASE}</b> points to win</span><span>Floor${plan.floors.length>1?"s":""} <b>${plan.floors.join(" and ")}</b></span></div>
   <p class="small muted">${plan.stops.length?`About ${plan.est} minutes of walking and searching, leaving time to look around. Collections: ${esc(plan.depts.join(", "))}.`:"Nothing fits. Try a longer hunt or another difficulty."}</p></div>
   <div class="row"><button class="btn" data-bstart="1" ${S.busy||!plan.stops.length?"disabled":""}>Start this hunt</button><button class="btn ghost" data-bshuffle="1">Shuffle stops</button></div>
@@ -1230,13 +1234,13 @@ async function startQuest(){
   const now=Date.now(),id="q"+now.toString(36)+Math.random().toString(36).slice(2,6),T=themeById(B.theme);
   const name=T.id==="mix"?`${DIFF[B.diff].label} hunt · ${fmtMin(B.min)}`:`${T.name} · ${fmtMin(B.min)}`;
   const h={kind:"quest",public:false,museum:(museumOf()||MUSEUMS[0]).id,owner:uid(),name,date:new Date(now).toISOString().slice(0,10),status:"live",
-    difficulty:B.diff,theme:T.id,minutes:B.min,stops:plan.stops,est:plan.est,floors:plan.floors,startedAt:now,createdAt:now};
+    difficulty:B.diff,theme:T.id,teams:!!B.teams,minutes:B.min,stops:plan.stops,est:plan.est,floors:plan.floors,startedAt:now,createdAt:now};
   const me=playerName()||"Player";
   S.busy=true;S.msg.build=null;render();
   try{await S.db.doc("hunts/"+id).set(h);
-    await S.db.doc(`hunts/${id}/teams/t1`).set({id:"t1",name:`${me.split(" ")[0]}'s team`,route:"q-"+id,createdAt:now,startedAt:now,hints:{},roster:[me],captainUid:uid(),members:[uid()]});
+    await S.db.doc(`hunts/${id}/teams/t1`).set({id:"t1",name:teamNameFor(T,me,B),route:"q-"+id,createdAt:now,startedAt:now,hints:{},roster:[me],captainUid:uid(),members:[uid()]});
     await S.db.doc(`users/${uid()}/plays/${id}`).set({hunt:id,team:"t1",name:me,at:now,kind:"quest",huntName:name,done:false});
-    S.db.doc("scores/"+id).set(scoreDoc({id,...h},`${me.split(" ")[0]}'s team`,0,0)).catch(()=>{});
+    S.db.doc("scores/"+id).set(scoreDoc({id,...h},teamNameFor(T,me,B),0,0)).catch(()=>{});
     const seen=[...((S.udoc&&S.udoc.seen)||[]),...plan.stops].slice(-500);S.udoc={...(S.udoc||{}),seen};
     S.db.doc("users/"+uid()).set({seen},{merge:true}).catch(()=>{});
     S.hunts[id]={id,...h};questRoute(S.hunts[id]);S.build={...B,seed:Math.floor(Math.random()*1e9)};S.busy=false;S.tab="hunt";location.hash="#h-"+id}
@@ -1248,6 +1252,7 @@ function questView(t,r){
   let html=`<section class="route qhead" style="${cv(r)}"><span class="rbadge"><span class="dot"></span>${h.theme&&h.theme!=="mix"?esc(themeById(h.theme).name)+" · ":""}${esc(DIFF[diffKey()].label)} · about ${esc(fmtMin(h.minutes||0))} · Floor${(h.floors||[]).length>1?"s":""} ${esc((h.floors||[1]).join(" and "))}</span>
     <div class="qtop"><h2>${esc(t.name)}</h2>${over?`<span class="qclock done">Finished</span>`:""}</div>
     <div class="hstats"><span><b>${st.score}</b> points</span><span><b>${st.solved}/${r.clues.length}</b> found</span><span><b>${st.hints}</b> hint${st.hints===1?"":"s"}</span></div>
+    ${h.teams?`<p class="small muted">${Object.keys(S.teams).length} team${Object.keys(S.teams).length===1?"":"s"} playing. See who's ahead on the Leaderboard tab.</p>`:""}
     ${over?"":`<p class="start"><b>Start:</b> the Great Hall, the main entrance on Fifth Avenue. Stops are listed in walking order.</p>`}
     ${!over&&owner?`<div class="row"><button class="btn ghost sm" data-invite="1">Invite friends</button><button class="btn ghost sm" data-endquest="1">${S.confirm==="endq"?"Tap again to finish":"Finish hunt"}</button>${S.confirm==="endq"?`<button class="btn ghost sm" data-cancelhint="1">Cancel</button>`:""}</div>`:""}
     ${S.msg.invite?`<p class="msg ${S.msg.invite[0]}">${esc(S.msg.invite[1])}</p>`:""}</section><ol class="clues">`;
@@ -1262,12 +1267,35 @@ function questView(t,r){
 }
 function questSummary(){
   const t=myTeam(),r=t&&routeById[t.route];if(!t||!r)return `<div class="banner">This hunt has ended.</div>`;
-  const st=stats(t);return `<div class="banner ok"><b>Hunt finished!</b> You found ${st.solved} of ${r.clues.length} stops for ${st.score} points. It's saved on your <a href="#profile">profile</a>. See how you rank on the <a href="#leaders">leaderboard</a>.</div>`;
+  const st=stats(t),L=ranked(),pl=L.findIndex(x=>x.t.id===t.id)+1;
+  return `<div class="banner ok"><b>Hunt finished!</b> ${huntInfo().teams&&L.length>1?`${esc(t.name)} came ${ordinal(pl)} of ${L.length}. `:""}You found ${st.solved} of ${r.clues.length} stops for ${st.score} points. It's saved on your <a href="#profile">profile</a>. See how you rank on the <a href="#leaders">leaderboard</a>.</div>`;
+}
+function teamNameFor(T,me,B){const f=String(me||"Player").split(" ")[0];return B&&B.teams?`Team ${f}`:(T&&T.team)||`${f}'s team`}
+function questTeamsJoin(h){
+  const L=Object.values(S.teams).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+  return `<section class="route"><h3>You're invited</h3><h2>${esc(h.name)}</h2><p class="start">Teams are racing the same stops. Join a team, or start your own. Each team's captain enters its answers.</p></section>
+  <form class="panel" id="playerForm" onsubmit="return false"><label class="f" for="playerName">Your name<input type="text" id="playerName" maxlength="40" autocomplete="off" value="${esc(S.draft.player??S.myName??(S.user&&S.user.displayName)??"")}"></label></form>
+  ${L.length?`<section class="panel"><h3>Join a team</h3><div class="row">${L.map(t=>{const n=rosterNames(t).length;return `<button class="btn ghost sm" type="button" data-rejoin="${esc(t.id)}" ${S.busy?"disabled":""}>${esc(t.name)} <span class="muted" style="font-weight:500">· ${n} player${n===1?"":"s"}</span></button>`}).join("")}</div>${S.msg.rejoin?`<p class="msg bad">${esc(S.msg.rejoin)}</p>`:""}</section>`:""}
+  <form class="panel" id="newTeamForm"><h3>Start a new team</h3><label class="f" for="newTeamName">Team name<input type="text" id="newTeamName" maxlength="40" autocomplete="off" placeholder="e.g. The Glow-Ups" value="${esc(S.draft.newTeam||"")}"></label>
+  <p class="small muted">You'll be the captain. Teammates join from the same invite link.</p>
+  <div class="row"><button class="btn" type="submit" ${S.busy?"disabled":""}>Start our team</button></div>${S.msg.newteam?`<p class="msg bad">${esc(S.msg.newteam)}</p>`:""}</form>`;
+}
+async function questNewTeam(name){
+  name=String(name||"").trim().replace(/\s+/g," ").slice(0,40);const me=playerName();
+  if(!me){S.msg.newteam="Enter your name first.";return render()}
+  if(!name){S.msg.newteam="Give your team a name.";return render()}
+  if(Object.values(S.teams).some(t=>nm(t.name)===nm(name))){S.msg.newteam="That name is taken. Try another.";return render()}
+  const id="t"+Date.now().toString(36);S.busy=true;S.msg.newteam=null;render();
+  try{const t={id,name,route:"q-"+S.hunt,createdAt:Date.now(),startedAt:Date.now(),hints:{},roster:[me],captainUid:uid(),members:[uid()]};
+    await HD.doc("teams/"+id).set(t);S.teams[id]=t;await recordPlay(id,me);S.me=id;S.tab="hunt";S.draft.newTeam=""}
+  catch(e){S.msg.newteam="Couldn't start the team. Check your connection and try again."}
+  S.busy=false;render();
 }
 function questJoin(){
   const h=huntInfo(),T=Object.values(S.teams)[0];
   if(!T)return `<div class="empty"><b>Loading…</b></div>`;
   if(huntStatus()==="ended")return `<section class="route"><h3>Hunt finished</h3><h2>${esc(h.name)}</h2><p class="start">${esc(T.name)} finished this hunt. Build your own from the <a href="#">Hunts</a> page.</p></section>`;
+  if(h.teams)return questTeamsJoin(h);
   return `<section class="route"><h3>You're invited</h3><h2>Join ${esc(T.name)}</h2><p class="start">${esc(h.name)} at ${esc((MUSEUMS.find(m=>m.id===h.museum)||MUSEUMS[0]).short)}, about ${esc(fmtMin(h.minutes||0))}. Everyone sees the clues; the captain enters answers.</p></section>
   <form class="panel" id="playerForm" onsubmit="return false"><label class="f" for="playerName">Your name<input type="text" id="playerName" maxlength="40" autocomplete="off" value="${esc(S.draft.player??S.myName??(S.user&&S.user.displayName)??"")}"></label>
   <div class="row"><button class="btn" type="button" data-rejoin="${esc(T.id)}" ${S.busy?"disabled":""}>Join ${esc(T.name)}</button></div>${S.msg.rejoin?`<p class="msg bad">${esc(S.msg.rejoin)}</p>`:""}</form>`;

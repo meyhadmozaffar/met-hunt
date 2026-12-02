@@ -69,7 +69,9 @@ service cloud.firestore {
         allow create: if isAdmin() || (signedIn() && huntOpen(h)
           && request.resource.data.id == t
           && request.resource.data.captainUid == request.auth.uid
-          && (hunt(h).get('kind', 'event') != 'quest' || hunt(h).owner == request.auth.uid));
+          // a player-built hunt: only its owner adds teams, unless it was set up for competing teams
+          && (hunt(h).get('kind', 'event') != 'quest' || hunt(h).owner == request.auth.uid
+              || hunt(h).get('teams', false) == true));
         allow update: if isAdmin() || (signedIn() && huntOpen(h) && (
           // anyone joining: roster and member list
           changed().hasOnly(['roster', 'members', 'startedAt'])
