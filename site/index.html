@@ -1183,7 +1183,7 @@ const diffKey=()=>isQuest()&&DIFF[huntInfo().difficulty]?huntInfo().difficulty:"
 const hintCosts=()=>DIFF[diffKey()].costs;
 const answerOf=c=>((key()[c.id]||{}).key||"").split(" · ")[0];
 function galleryOf(c){const g=c.hints[1]||"";return /^Gallery|gallery of/i.test(g)?g:"check the museum map for the gallery"}
-function whereFor(c){const d=diffKey();if(d==="easy")return c.where+" · "+galleryOf(c);
+function whereFor(c){const d=diffKey();if(d==="easy")return String(c.where).includes(galleryOf(c))?c.where:c.where+" · "+galleryOf(c);
   if(d==="hard"){const m=String(c.where).match(/Floor \d/);return m?m[0]:"Somewhere in the museum"}return c.where}
 function clueHints(c){const d=diffKey();if(d==="easy")return [["Directions",c.hints[0]]];
   if(d==="hard")return [["Where to go",c.where+". "+c.hints[0]],["Gallery",c.hints[1]]];
@@ -1418,8 +1418,8 @@ boot();
     ["constantine","Feeling like royalty","Bucky's not big on emperors, but it's her birthday, so she gets to feel like royalty today. Go meet a real one: a larger-than-life marble head of a Roman ruler.",{text:"Take a pic of an emperor Bucky would risk it all for"}],
     ["a9",null,null,{text:"Find a woman in an artwork who clearly runs the room"}],
     ["a6","Golden-hour glow","Bucky approves of this lighting: Vermeer painted a young woman by a window in soft morning light.",{text:"Find a painting that summarizes Bucky's dating history"}],
-    ["labille","Hot girls for Zohran","Hot girls for Zohran, 1785 edition: a woman artist painted herself at her easel with two of her women students, the original girl squad. She fought to get more women into France's Royal Academy.",{text:"Film a 15-second stand-up bit reviewing this painting as if you're Bucky",video:true}],
     ["e10","A portrait of a worker","A portrait of a worker, not a king: Velázquez painted a man from his own studio who went on to become a painter himself.",{text:"Find a rich person in a portrait who definitely needs to pay more taxes"}],
+    ["labille","Hot girls for Zohran","Hot girls for Zohran, 1785 edition: a woman artist painted herself at her easel with two of her women students, the original girl squad. She fought to get more women into France's Royal Academy.",{text:"Film a 15-second stand-up bit reviewing this painting as if you're Bucky",video:true}],
     ["e1","She wore the pants","One of the biggest canvases in the 19th-century galleries shows horses being shown off at a Paris horse market. The artist got police permission to wear trousers so she could sketch there.",{text:"Find a historical figure Bucky would absolutely roast"}],
     ["b5","Birthday dance floor","Every birthday needs a dancer. She's fourteen, cast in bronze, and wears a real tutu.",{text:"Strike the dancer's pose with your whole team"}],
     ["c3",null,null,{text:"Find an artwork that perfectly captures Bucky on a Monday morning"}],

@@ -1175,7 +1175,7 @@ const diffKey=()=>isQuest()&&DIFF[huntInfo().difficulty]?huntInfo().difficulty:"
 const hintCosts=()=>DIFF[diffKey()].costs;
 const answerOf=c=>((key()[c.id]||{}).key||"").split(" · ")[0];
 function galleryOf(c){const g=c.hints[1]||"";return /^Gallery|gallery of/i.test(g)?g:"check the museum map for the gallery"}
-function whereFor(c){const d=diffKey();if(d==="easy")return c.where+" · "+galleryOf(c);
+function whereFor(c){const d=diffKey();if(d==="easy")return String(c.where).includes(galleryOf(c))?c.where:c.where+" · "+galleryOf(c);
   if(d==="hard"){const m=String(c.where).match(/Floor \d/);return m?m[0]:"Somewhere in the museum"}return c.where}
 function clueHints(c){const d=diffKey();if(d==="easy")return [["Directions",c.hints[0]]];
   if(d==="hard")return [["Where to go",c.where+". "+c.hints[0]],["Gallery",c.hints[1]]];
