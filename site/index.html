@@ -288,6 +288,7 @@ const clueById={};ROUTES.forEach(r=>r.clues.forEach((c,i)=>clueById[c.id]={...c,
 
 const S={db:null,user:null,owner:false,teams:{},subs:{},loaded:{teams:false,subs:false},err:null,
   writeBlocked:false,tab:"hunt",me:null,open:null,ans:{},draft:{},msg:{},confirm:null,busy:false,photos:{},pending:false};
+const guestName=()=>{const p=Object.values(S.plays||{}).sort((a,b)=>(b.at||0)-(a.at||0))[0];return (p&&p.name)||""};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 S.tab=ls.get("mh_tab")||"hunt";S.tries={};
 
@@ -333,7 +334,7 @@ function renderTabs(){
 function renderStat(){
   const t=S.view==="hunt"?myTeam():null;let h="";
   if(t)h+=`<div><b>${esc(stats(t).score)}</b><span>Points</span></div>`;
-  if(S.user)h+=`<a class="acct" href="#profile" aria-label="Your profile">${avatar({...S.user,displayName:(S.user&&S.user.displayName)||S.myName||""},42)}</a>`;
+  if(S.user)h+=`<a class="acct" href="#profile" aria-label="Your profile">${avatar({...S.user,displayName:(S.user&&S.user.displayName)||S.myName||guestName()||"Guest"},42)}</a>`;
   $("#mystat").innerHTML=h;
 }
 function render(){
@@ -952,7 +953,7 @@ async function ensureUser(u){
 function viewHome(){
   if(!S.udoc)return `<div class="empty"><b>Loading…</b></div>`;
   const M=museumOf();if(!M)return viewMuseums();
-  const first=String(S.user.displayName||"").split(" ")[0];
+  const first=String(S.user.displayName||S.myName||guestName()||"").split(" ")[0];
   let html=`<section class="route"><h3>${esc(M.short)} · <a href="#museum">Change museum</a></h3><h2>${first?`Welcome, ${esc(first)}`:"Welcome"}</h2><p class="start">Build a hunt for yourself and your friends, or join a group hunt an organizer has set up.</p></section>`;
   const now=Date.now(),go=Object.entries(S.plays||{}).filter(([k,p])=>p.kind==="quest"&&!p.done&&!(p.endsAt&&p.endsAt<now)).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
   if(go.length)html+=`<section class="huntlist"><h3>In progress</h3>${go.map(([k,p])=>`<a class="huntcard" href="#h-${encodeURIComponent(k)}"><span class="hc-main"><b>${esc(p.huntName||"Your hunt")}</b><span class="small muted">Started ${esc(new Date(p.at||now).toLocaleString([],{weekday:"short",hour:"numeric",minute:"2-digit"}))}</span></span><span class="chip ok">Resume</span></a>`).join("")}</section>`;
@@ -1276,7 +1277,7 @@ function questView(t,r){
 function questSummary(){
   const t=myTeam(),r=t&&routeById[t.route];if(!t||!r)return `<div class="banner">This hunt has ended.</div>`;
   const st=stats(t),L=ranked(),pl=L.findIndex(x=>x.t.id===t.id)+1;
-  return `<div class="banner ok"><b>Hunt finished!</b> ${huntInfo().teams&&L.length>1?`${esc(t.name)} came ${ordinal(pl)} of ${L.length}. `:""}You found ${st.solved} of ${r.clues.length} stops for ${st.score} points. It's saved on your <a href="#profile">profile</a>. See how you rank on the <a href="#leaders">leaderboard</a>.</div>`;
+  return `<div class="banner ok"><b>Hunt finished!</b> ${huntInfo().teams&&L.length>1?`${esc(t.name)} came ${ordinal(pl)} of ${L.length}. `:""}You found ${st.solved} of ${r.clues.length} stops for ${st.score} points. It's saved on your <a href="#profile">profile</a>.</div>`;
 }
 function teamNameFor(T,me,B){const f=String(me||"Player").split(" ")[0];return B&&B.teams?`Team ${f}`:(T&&T.team)||`${f}'s team`}
 function questTeamsJoin(h){
