@@ -1472,10 +1472,12 @@ boot();
   Object.entries(ART).forEach(([base,[title,riddle]])=>{const b=clueById[base];if(!b)return;const id="bk-"+base;
     clueById[id]={...b,id,title:title||b.title,riddle:riddle||b.riddle};POOL[id]=POOL[base];THEME_OF[id]=["bday"];KEY[id]=KEY[base]});
   const R=str=>str.split(" ").map(x=>x.startsWith("tk-")?x:"bk-"+x);
-  const ROUTES_BD={A:R("tk-wishes a6 tk-derm labille tk-dating e1 b5 tk-standup b6 a3 a2 tk-risk w0 a4 b2"),
-                   B:R("tk-wishes c5 a9 constantine tk-risk e10 tk-derm d7 a5 tk-dating c1 a3 tk-standup d6 b2")};
+  /* art questions in walking order (Dendur last); Bucky questions can be answered any time */
+  const ART_ROUTES={A:R("a6 labille e1 b5 b6 a3 a2 w0 a4 b2"),B:R("c5 a9 constantine e10 d7 a5 c1 a3 d6 b2")};
+  const BUCKY_QS=R("tk-wishes tk-derm tk-dating tk-standup tk-risk");
   const rev=L=>L.slice(0,-1).reverse().concat(L.slice(-1));  /* reversed, but every route still ends at Dendur */
-  const VARIANTS={A:ROUTES_BD.A,B:ROUTES_BD.B,"A-rev":rev(ROUTES_BD.A),"B-rev":rev(ROUTES_BD.B)};
+  const ROUTES_BD={A:ART_ROUTES.A.concat(BUCKY_QS),B:ART_ROUTES.B.concat(BUCKY_QS)};
+  const VARIANTS={A:ROUTES_BD.A,B:ROUTES_BD.B,"A-rev":rev(ART_ROUTES.A).concat(BUCKY_QS),"B-rev":rev(ART_ROUTES.B).concat(BUCKY_QS)};
   const VNAME={A:"Route A",B:"Route B","A-rev":"Route A reversed","B-rev":"Route B reversed"};
   const TEAM_ROUTES=["A","B","A-rev","B-rev","A"];
   window.__bdRoutes=VARIANTS;
@@ -1614,13 +1616,73 @@ boot();
     catch(e){S.msg.cap="Someone else just became the captain."}
     render();
   }
-  /* hunt header: the team's route and captain (or a button to become captain) */
+  /* hunt page: art questions 1-10, then the Bucky questions (any time); route, captain and standings up top */
+  const clueItem=(t,c,num)=>{const st=S.subs[subId(t.id,c.id)],n=hintsUsed(t,c.id),open=S.open===c.id,stt=st?st.status:null;
+    const chip=stt==="correct"?`<span class="chip ok">+${st.points}</span>`:`<span class="chip">${c.task?BASE:pts(n)} pts</span>`;
+    return `<li class="clue ${open?"open":""}${c.task?" bq":""}"><button class="head" data-open="${c.id}" aria-expanded="${open}"><span class="num">${num}</span><span class="ct"><b>${esc(c.title)}</b><span>${esc(whereFor(c))}</span></span>${chip}</button>${open?`<div class="body">${clueBody(t,c,st,n)}</div>`:""}</li>`};
+  function standing(t){const L=ranked();if(L.length<2)return "";const i=L.findIndex(x=>x.t.id===t.id),lead=L[0];
+    const where=i<0?"":`${esc(t.name)} is <b>${ordinal(i+1)}</b> of ${L.length} with ${L[i].s.score}`;
+    const leader=lead.t.id===t.id?(L[1]&&L[1].s.score===lead.s.score?" · tied for the lead":" · in the lead!"):` · ${esc(lead.t.name)} leads with ${lead.s.score}`;
+    return `<p class="standing">${where}${leader} <button type="button" class="linkish" data-tab="board">See scores</button></p>`}
   const _qv=questView;
-  questView=function(t,r){let h=_qv(t,r);if(!isTour())return h;
+  questView=function(t,r){if(!isTour())return _qv(t,r);
+    const art=r.clues.filter(c=>!c.task),bq=r.clues.filter(c=>c.task),done=c=>{const x=S.subs[subId(t.id,c.id)];return x&&x.status==="correct"};
+    let h=_qv(t,{...r,clues:[]});
+    h=h.replace(/<b>\d+\/0<\/b> found/,`<b>${art.filter(done).length}/${art.length}</b> art · <b>${bq.filter(done).length}/${bq.length}</b> Bucky`)
+      .replace("Stops are listed in walking order.","The art questions are in walking order and end at the Temple of Dendur. Bucky questions can be done any time.")
+      .replace("See who's ahead on the Leaderboard tab.","See who's ahead on the Scores tab.")
+      .replace('<div class="qtop">',`<p class="lbl">${esc(r.name)}</p><div class="qtop">`);
     const cap=t.captainUid?`<p class="small">Captain: <b>${esc(t.captainName||"")}</b>${t.captainUid===uid()?" (you)":""}</p>`
       :`<div class="banner">${esc(t.name)} doesn't have a captain yet. The captain enters the answers and photos. <button class="btn sm" type="button" data-becap="1">Be the captain</button></div>`;
-    return h.replace('<div class="qtop">',`<p class="lbl">${esc(r.name)}</p><div class="qtop">`)
-      .replace('<ol class="clues">',cap+(S.msg.cap?`<p class="msg pend">${esc(S.msg.cap)}</p>`:"")+'<ol class="clues">')};
+    h=h.replace(/<ol class="clues"><\/ol>$/,"");
+    return h+standing(t)+cap+(S.msg.cap?`<p class="msg pend">${esc(S.msg.cap)}</p>`:"")
+      +`<h3 class="sechead">Art questions</h3><ol class="clues">${art.map((c,i)=>clueItem(t,c,i+1)).join("")}</ol>`
+      +`<section class="bqsec"><h3 class="sechead">Bucky questions</h3><p class="small muted">Answer these whenever you like, in any order. Nothing to type: the captain uploads a photo (or taps that you filmed the stand-up bit). ${BASE} points each.</p>
+      <ol class="clues">${bq.map(c=>clueItem(t,c,"★")).join("")}</ol></section>`};
+  /* Scores tab: a race chart of each team's score over the game, updating live */
+  const raceCss=document.createElement("style");
+  raceCss.textContent=`:root{--team-1:#257de0;--team-2:#f47230;--team-3:#00b894;--team-4:#f2a600;--team-5:#ee7fac}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--team-1:#338ced;--team-2:#e76624;--team-3:#00a888;--team-4:#d28e05;--team-5:#e24d8b}}
+:root[data-theme="dark"]{--team-1:#338ced;--team-2:#e76624;--team-3:#00a888;--team-4:#d28e05;--team-5:#e24d8b}
+.standing{margin:0;padding:10px 12px;border-radius:4px;background:var(--surface);font-size:14px;line-height:1.45}
+.linkish{border:0;background:none;padding:0;color:var(--crimson-ink);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;margin-left:4px}
+.sechead{margin:6px 0 0}
+.bqsec{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}
+.clue.bq .num{font-size:20px}
+.race{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.race svg{width:100%;height:auto;display:block;overflow:visible}
+.race .grid{stroke:var(--line);stroke-width:1}
+.race .tick{fill:var(--muted);font:11px var(--sans)}
+.race .line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.race .dotend{stroke:var(--bg);stroke-width:2}
+.race .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:0;list-style:none;font-size:13px;color:var(--fg)}
+.race .legend li{display:flex;align-items:center;gap:6px}
+.race .sw{width:12px;height:12px;border-radius:3px;flex:none}`;
+  document.head.appendChild(raceCss);
+  const teamColor=t=>{const L=Object.values(S.teams).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));return `var(--team-${(L.findIndex(x=>x.id===t.id)%5)+1})`};
+  const clock=ms=>new Date(ms).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+  function raceChart(){
+    const teams=Object.values(S.teams).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)),h=huntInfo();
+    const ev=Object.values(S.subs).filter(x=>x.status==="correct"&&x.at&&S.teams[x.team]);
+    let html=`<section class="race" aria-label="Scores over the game"><h3>The race so far</h3>`;
+    if(!ev.length)return html+`<p class="small muted">The race chart fills in as teams score.</p></section>`;
+    const t0=Math.min(h.startedAt||Infinity,...ev.map(x=>x.at)),t1=Math.max(huntStatus()==="ended"&&h.endedAt?h.endedAt:Date.now(),...ev.map(x=>x.at))+1;
+    const series=teams.map(t=>{let sc=0;const pts=[[t0,0]];ev.filter(x=>x.team===t.id).sort((a,b)=>a.at-b.at).forEach(x=>{sc+=x.points||0;pts.push([x.at,sc])});return {t,pts,score:sc}});
+    const top=Math.max(100,...series.map(x=>x.score)),ymax=Math.ceil(top/200)*200;
+    const W=340,H=190,L=34,Rr=12,Tp=10,B=24,X=v=>L+(v-t0)/(t1-t0)*(W-L-Rr),Y=v=>H-B-(v/ymax)*(H-B-Tp);
+    let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Each team's score over the game">`;
+    for(let k=0;k<=4;k++){const v=ymax*k/4,y=Y(v);svg+=`<line class="grid" x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}"/><text class="tick" x="${L-6}" y="${y+4}" text-anchor="end">${v}</text>`}
+    svg+=`<text class="tick" x="${L}" y="${H-6}">${esc(clock(t0))}</text><text class="tick" x="${W-Rr}" y="${H-6}" text-anchor="end">${huntStatus()==="ended"?"Finish":"Now"}</text>`;
+    series.forEach(sr=>{if(!sr.score)return;let d=`M${X(sr.pts[0][0]).toFixed(1)} ${Y(0).toFixed(1)}`;
+      sr.pts.slice(1).forEach(([tm,v])=>{d+=` H${X(tm).toFixed(1)} V${Y(v).toFixed(1)}`});d+=` H${X(t1).toFixed(1)}`;
+      svg+=`<path class="line" d="${d}" style="stroke:${teamColor(sr.t)}"><title>${esc(sr.t.name)}: ${sr.score} points</title></path>`});
+    series.forEach(sr=>{if(!sr.score)return;svg+=`<circle class="dotend" cx="${X(t1).toFixed(1)}" cy="${Y(sr.score).toFixed(1)}" r="4" style="fill:${teamColor(sr.t)}"><title>${esc(sr.t.name)}: ${sr.score} points</title></circle>`});
+    svg+=`</svg>`;
+    const byRank=series.slice().sort((a,b)=>b.score-a.score);
+    return html+svg+`<ul class="legend">${byRank.map((sr,i)=>`<li><span class="sw" style="background:${teamColor(sr.t)}"></span>${ordinal(i+1)} ${esc(sr.t.name)} · ${sr.score}</li>`).join("")}</ul></section>`;
+  }
+  const _vb=viewBoard;
+  viewBoard=function(){return isTour()?_vb()+raceChart():_vb()};
   /* "Build your own hunt" lives behind a button on the home page */
   const _tours=toursPanel,_builder=builderPanel;
   toursPanel=function(){return `<section class="buildmore"><button type="button" class="btn ghost buildtoggle" data-buildtoggle="1" aria-expanded="${!!S.buildOpen}"><span>Build your own hunt</span><span aria-hidden="true">${S.buildOpen?"▴":"▾"}</span></button>${S.buildOpen?`<div class="buildbody">${_tours()}${_builder()}</div>`:""}</section>`};
