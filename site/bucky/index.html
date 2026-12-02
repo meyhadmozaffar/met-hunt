@@ -1476,7 +1476,7 @@ boot();
     if(!c.task)return _clueBody(t,c,s,n);
     const done=s&&s.status==="correct";
     let h=`<p class="riddle">${esc(c.riddle)}</p><p class="small muted">A Bucky question: nothing to type. ${c.video?"Film it on a phone, then tap below. Keep the video to show Bucky!":"Snap it and upload it to score."}</p>`;
-    if(done)return h+`<p class="result msg ok">Done! +${s.points} points.</p>`;
+    if(done)return h+`<p class="result msg ok">Done! +${s.points} points.${s.type==="photo"?" Everyone can see it on the Photos tab.":""}</p>`;
     if(huntStatus()!=="live")return h;
     if(!amCaptain(t))return h+`<p class="small muted">Your captain${captainOf(t)?`, ${esc(captainOf(t))},`:""} uploads it for the team.</p>`;
     if(c.video)return h+`<div class="row"><button class="btn" data-tvideo="${c.id}" ${S.busy?"disabled":""}>${S.confirm==="tv:"+c.id?"Tap again to confirm":"We filmed it · "+BASE+" pts"}</button>${S.confirm==="tv:"+c.id?`<button class="btn ghost sm" data-cancelhint="1">Cancel</button>`:""}</div>`;
@@ -1501,6 +1501,58 @@ boot();
   }
   document.addEventListener("click",e=>{const p=e.target.closest("[data-tsubmit]");if(p)return submitTask(p.dataset.tsubmit,false);
     const v=e.target.closest("[data-tvideo]");if(v)submitTask(v.dataset.tvideo,true)});
+  /* Shared photo wall: every team's photos in a Photos tab, live. Photos load only while the tab is open. */
+  const wallCss=document.createElement("style");
+  wallCss.textContent=`.wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.wall figure{margin:0;display:flex;flex-direction:column;gap:5px;min-width:0}
+.wall button{padding:0;border:0;background:none;cursor:zoom-in;display:block;width:100%}
+.wall img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;display:block;background:var(--surface)}
+.wall figcaption{font-size:12px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
+.wall figcaption b{color:var(--fg);display:block;font-size:13px}
+.lightbox{position:fixed;inset:0;z-index:60;background:rgba(10,8,8,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));cursor:zoom-out}
+.lightbox img{max-width:100%;max-height:76vh;border-radius:4px}
+.lightbox p{color:#fff;margin:0;text-align:center;font:14px/1.4 var(--sans);max-width:36em}
+.lightbox p b{display:block;font-size:16px}
+@media (min-width:640px){.wall{grid-template-columns:repeat(3,minmax(0,1fr))}}`;
+  document.head.appendChild(wallCss);
+  S.wall=null;let wallFor=null,wallList=[];
+  function watchWall(){
+    if(wallFor===S.hunt||!S.hunt)return;const hid=S.hunt;wallFor=hid;S.wall=null;
+    S.unsub.push(HD.collection("photos").limit(500).onSnapshot(sn=>{if(S.hunt!==hid)return;
+      S.wall=sn.docs.map(d=>d.data()).filter(p=>p&&typeof p.img==="string"&&p.img.startsWith("data:image/"));if(S.view==="hunt"&&S.tab==="photos")render()},
+      ()=>{S.wall=[];render()}));
+    S.unsub.push(()=>{if(wallFor===hid)wallFor=null});
+  }
+  const photoTime=p=>{const id=String(p.id||""),s=S.subs[id.replace(/-bonus$/,"")];return s?((id.endsWith("-bonus")?s.bonusAt:s.at)||s.at||0):0};
+  const photoLabel=p=>{const t=S.teams[p.team],c=clueById[p.clue]||{};return {team:(t&&t.name)||"A team",what:c.task?c.riddle:(c.title||"")}};
+  function viewPhotos(){
+    watchWall();
+    let h=`<section class="route"><h3>${esc(huntInfo().name||"")}</h3><h2>Photos</h2><p class="small muted">Every team's photos, as they come in. Tap one to see it bigger.</p></section>`;
+    if(S.wall===null)return h+`<div class="empty"><b>Loading photos…</b></div>`;
+    wallList=S.wall.slice().sort((a,b)=>photoTime(b)-photoTime(a));
+    if(!wallList.length)return h+`<div class="empty"><b>No photos yet</b>When a team uploads a photo, it shows up here for everyone.</div>`;
+    return h+`<div class="wall">${wallList.map((p,i)=>{const L=photoLabel(p);
+      return `<figure><button type="button" data-wall="${i}" aria-label="See ${esc(L.team)}'s photo bigger"><img src="${p.img}" alt="${esc(L.team)}: ${esc(L.what)}" loading="lazy"></button><figcaption><b>${esc(L.team)}</b>${esc(L.what)}</figcaption></figure>`}).join("")}</div>`;
+  }
+  function openLightbox(i){const p=wallList[i];if(!p)return;const L=photoLabel(p);
+    const box=document.createElement("div");box.className="lightbox";box.setAttribute("role","dialog");box.setAttribute("aria-label","Photo");box.tabIndex=-1;
+    const img=document.createElement("img");img.src=p.img;img.alt=L.team+": "+L.what;
+    const cap=document.createElement("p");const b=document.createElement("b");b.textContent=L.team;cap.appendChild(b);cap.appendChild(document.createTextNode(L.what+" · Tap anywhere to close"));
+    box.append(img,cap);const close=()=>{box.remove();document.removeEventListener("keydown",esc_)};const esc_=e=>{if(e.key==="Escape")close()};
+    box.addEventListener("click",close);document.addEventListener("keydown",esc_);document.body.appendChild(box);box.focus()}
+  document.addEventListener("click",e=>{const w=e.target.closest("[data-wall]");if(w)openLightbox(+w.dataset.wall)});
+  const _viewHunt=viewHunt;
+  viewHunt=function(){return S.tab==="photos"&&isTour()?viewPhotos():_viewHunt()};
+  const _renderTabs=renderTabs;
+  renderTabs=function(){const was=S.tab;_renderTabs();
+    if(was==="photos"&&S.view==="hunt")S.tab="photos";
+    if(S.view!=="hunt"||!S.user||!isTour())return;
+    const el=document.getElementById("tabs");if(!el||el.querySelector('[data-tab="photos"]'))return;
+    const btn=document.createElement("button");btn.setAttribute("role","tab");btn.dataset.tab="photos";btn.textContent="Photos";
+    const team=el.querySelector('[data-tab="team"]');if(team)team.before(btn);else el.appendChild(btn);
+    const board=el.querySelector('[data-tab="board"]');if(board)board.textContent="Scores";
+    el.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x.dataset.tab===S.tab)))};
   questRules=function(){const r=_rules();return isTour()?r+`<section class="rules"><h3>Bucky questions</h3><p>Five stops are Bucky questions: there's nothing to type. The captain uploads the photo (or, for the stand-up bit, taps that you filmed it) for <b>${BASE} points</b>.</p></section>`:r};
   /* "Build your own hunt" lives behind a button on the home page. */
   const _tours=toursPanel,_builder=builderPanel;
