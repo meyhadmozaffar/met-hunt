@@ -1467,9 +1467,10 @@ boot();
     a9:[null,null,"What is the giant column made of?",["Marble","marble","stone"]],
     constantine:["Feeling like royalty","Bucky's not big on emperors, but it's her birthday, so she gets to feel like royalty today. Go meet a real one: a larger-than-life marble head of a Roman ruler. A whole city, Constantinople, was named after him.",
         "Which emperor is it?",["Constantine","constantine","constantin"]],
-    e10:["A portrait of a worker","A portrait of a worker, not a king: Velázquez painted a man from his own studio who went on to become a painter himself.",
-        "What color is his collar?",["White","white"]],
-    d7:[null,null,"This is the Buddha of what? (Hint: he heals people.)",["Medicine","medicine","healing","health","medical"]],
+    d9:["Selfie king","Before selfies, there was Van Gogh: he painted himself again and again. Find the red-bearded painter in his summer look.",
+        "What is he wearing on his head?",["A straw hat","hat","straw","sun hat","sunhat"]],
+    c4:["Pointing the way","Bucky's a local celebrity in the Muslim community, so she knows this one by heart: a tall prayer niche covered in blue and turquoise tile, from 14th-century Iran.",
+        "A prayer niche like this shows which way to face when praying. Toward which holy city?",["Mecca","mecca","makkah","meccah","kaaba","kabah","qibla"]],
     a5:[null,null,"What shape is the doorway you walk through to enter the courtyard?",["Round","round","circle","circular","moon","oval"]],
     c1:["Step one: hydrate","Every good skincare routine starts with water. Find somewhere calm: a stone basin filled with still water in the Japanese galleries.",
         "What is the basin made of?",["Stone","stone","basalt","rock","granite"]],
@@ -1482,7 +1483,7 @@ boot();
       Promise.all(ans.slice(1).map(w=>h(toks(w).join(" ")))).then(hs=>{c.kh.push(...hs.filter(Boolean))})}});
   const R=str=>str.split(" ").map(x=>x.startsWith("tk-")?x:"bk-"+x);
   /* art questions in walking order (Dendur last); Bucky questions can be answered any time */
-  const ART_ROUTES={A:R("labille b5 c3 b6 a8 a3 a2 w0 a4 b2"),B:R("c5 a9 constantine e10 d7 a5 c1 a3 d6 b2")};
+  const ART_ROUTES={A:R("labille b5 c3 b6 a8 a3 a2 w0 a4 b2"),B:R("c5 a9 constantine d9 c4 a5 c1 a3 d6 b2")};
   const BUCKY_QS=R("tk-wishes tk-derm tk-dating tk-standup tk-risk");
   const rev=L=>L.slice(0,-1).reverse().concat(L.slice(-1));  /* reversed, but every route still ends at Dendur */
   const ROUTES_BD={A:ART_ROUTES.A.concat(BUCKY_QS),B:ART_ROUTES.B.concat(BUCKY_QS)};
