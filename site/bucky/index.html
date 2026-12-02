@@ -1455,6 +1455,8 @@ boot();
     labille:["Hot girls for Zohran","Hot girls for Zohran, 1785 edition: a woman artist painted herself at her easel with two of her women students, the original girl squad. She fought to get more women into France's Royal Academy."],
     e1:["She wore the pants","One of the biggest canvases in the 19th-century galleries shows horses being shown off at a Paris horse market. The artist got police permission to wear trousers so she could sketch there."],
     b5:["Birthday dance floor","Every birthday needs a dancer. She's fourteen, cast in bronze, and wears a real tutu."],
+    c3:[null,null],
+    a8:["Hosting like Bucky","Bucky knows how to host. This whole wood-paneled reception room from 18th-century Damascus was built for welcoming guests."],
     a3:["Risking it all","Talk about risking it all: a famous winter river crossing, packed into one of the biggest paintings in the American Wing."],
     b6:["The community's favorite courtyard","Bucky's a celebrity in the community, and this is the kind of courtyard she'd hold court in: carved plaster and glazed tile, built by craftsmen from the country it's named for."],
     a2:["Knight in shining armor","Bucky's still waiting on her knight in shining armor, so here's a whole hall of them on horseback. Look up."],
@@ -1473,7 +1475,7 @@ boot();
     clueById[id]={...b,id,title:title||b.title,riddle:riddle||b.riddle};POOL[id]=POOL[base];THEME_OF[id]=["bday"];KEY[id]=KEY[base]});
   const R=str=>str.split(" ").map(x=>x.startsWith("tk-")?x:"bk-"+x);
   /* art questions in walking order (Dendur last); Bucky questions can be answered any time */
-  const ART_ROUTES={A:R("a6 labille e1 b5 b6 a3 a2 w0 a4 b2"),B:R("c5 a9 constantine e10 d7 a5 c1 a3 d6 b2")};
+  const ART_ROUTES={A:R("labille b5 c3 b6 a8 a3 a2 w0 a4 b2"),B:R("c5 a9 constantine e10 d7 a5 c1 a3 d6 b2")};
   const BUCKY_QS=R("tk-wishes tk-derm tk-dating tk-standup tk-risk");
   const rev=L=>L.slice(0,-1).reverse().concat(L.slice(-1));  /* reversed, but every route still ends at Dendur */
   const ROUTES_BD={A:ART_ROUTES.A.concat(BUCKY_QS),B:ART_ROUTES.B.concat(BUCKY_QS)};
