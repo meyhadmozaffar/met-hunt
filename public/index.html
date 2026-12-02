@@ -888,7 +888,7 @@ async function openHunt(id){
   const lt=setTimeout(()=>{if(!(S.loaded.teams&&S.loaded.subs)){S.err="Scores are taking a while to load. Check your connection.";render()}},10000);
   const done=()=>{if(S.loaded.teams&&S.loaded.subs){clearTimeout(lt);if(S.err&&S.err.startsWith("Scores"))S.err=null}};
   const lost=e=>{S.err=e&&e.code==="permission-denied"?"You don't have access to this hunt.":"Lost connection to the leaderboard. Reload to try again.";render()};
-  S.unsub.push(S.db.doc("hunts/"+id).onSnapshot(snap=>{if(S.hunt!==id)return;if(snap.exists){const v={id,...snap.data()};S.hunts[id]=v;if(v.kind==="quest")questRoute(v)}render()},()=>{}));
+  S.unsub.push(S.db.doc("hunts/"+id).onSnapshot(snap=>{if(S.hunt!==id)return;if(snap.exists){const v={id,...snap.data()};S.hunts[id]=v;if(v.kind==="quest"){questRoute(v);const pl=(S.plays||{})[id];if(v.status==="ended"&&pl&&!pl.done)S.db.doc("users/"+uid()+"/plays/"+id).set({done:true},{merge:true}).catch(()=>{})}}render()},()=>{}));
   S.unsub.push(HD.collection("teams").limit(1000).onSnapshot(snap=>{S.teams={};snap.docs.forEach(d=>{const v=d.data();if(v&&v.id)S.teams[v.id]=v});S.loaded.teams=true;done();render()},lost));
   S.unsub.push(HD.doc("config/participants").onSnapshot(snap=>{setPlist(snap.exists?((snap.data()||{}).list||[]):[]);render()},()=>{}));
   S.unsub.push(HD.collection("subs").limit(1000).onSnapshot(snap=>{S.subs={};snap.docs.forEach(d=>{const v=d.data();if(v&&v.id)S.subs[v.id]=v});S.loaded.subs=true;done();render()},lost));
@@ -896,7 +896,7 @@ async function openHunt(id){
 }
 async function recordPlay(teamId,name){
   S.myName=name;
-  const h=huntInfo();const extra=h.kind==="quest"?{kind:"quest",huntName:h.name||"",endsAt:h.endsAt||0}:{};
+  const h=huntInfo();const extra=h.kind==="quest"?{kind:"quest",huntName:h.name||"",done:h.status==="ended"}:{};
   try{await S.db.doc("users/"+uid()+"/plays/"+S.hunt).set({hunt:S.hunt,team:teamId,name,at:Date.now(),...extra})}catch(e){}
 }
 
@@ -944,8 +944,8 @@ function viewHome(){
   const M=museumOf();if(!M)return viewMuseums();
   const first=String(S.user.displayName||"").split(" ")[0];
   let html=`<section class="route"><h3>${esc(M.short)} · <a href="#museum">Change museum</a></h3><h2>${first?`Welcome, ${esc(first)}`:"Welcome"}</h2><p class="start">Build a hunt for yourself and your friends, or join a group hunt an organizer has set up.</p></section>`;
-  const now=Date.now(),go=Object.entries(S.plays||{}).filter(([k,p])=>p.kind==="quest"&&p.endsAt>now).sort((a,b)=>a[1].endsAt-b[1].endsAt);
-  if(go.length)html+=`<section class="huntlist"><h3>In progress</h3>${go.map(([k,p])=>`<a class="huntcard" href="#h-${encodeURIComponent(k)}"><span class="hc-main"><b>${esc(p.huntName||"Your hunt")}</b><span class="small muted">${fmtClock(p.endsAt-now)} left</span></span><span class="chip ok">Resume</span></a>`).join("")}</section>`;
+  const now=Date.now(),go=Object.entries(S.plays||{}).filter(([k,p])=>p.kind==="quest"&&!p.done&&!(p.endsAt&&p.endsAt<now)).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+  if(go.length)html+=`<section class="huntlist"><h3>In progress</h3>${go.map(([k,p])=>`<a class="huntcard" href="#h-${encodeURIComponent(k)}"><span class="hc-main"><b>${esc(p.huntName||"Your hunt")}</b><span class="small muted">Started ${esc(new Date(p.at||now).toLocaleString([],{weekday:"short",hour:"numeric",minute:"2-digit"}))}</span></span><span class="chip ok">Resume</span></a>`).join("")}</section>`;
   html+=toursPanel()+builderPanel();
   const L=Object.values(S.hunts).filter(h=>h.public&&(h.museum||"met")===M.id).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
   const card=h=>`<a class="huntcard" href="#h-${encodeURIComponent(h.id)}"><span class="hc-main"><b>${esc(h.name||h.id)}</b><span class="small muted">${esc(fmtDate(h.date))}${h.place?` · ${esc(h.place)}`:""}</span></span><span class="chip ${h.status==="live"?"ok":h.status==="ended"?"":"pend"}">${STATUS_LABEL[h.status||"upcoming"]}</span></a>`;
@@ -1218,11 +1218,11 @@ function builderPanel(){
   return `<section class="panel builder" aria-labelledby="bTitle"><h3 id="bTitle">Build your own hunt</h3>
   <div><p class="lbl">Theme</p><div class="lens" role="group" aria-label="Theme">${THEMES.map(t=>`<button type="button" class="len" data-btheme="${t.id}" aria-pressed="${B.theme===t.id}">${esc(t.name)}</button>`).join("")}</div></div>
   <div><p class="lbl">Difficulty</p><div class="opts" role="group" aria-label="Difficulty">${Object.entries(DIFF).map(([k,d])=>`<button type="button" class="opt" data-bdiff="${k}" aria-pressed="${B.diff===k}"><b>${d.label}</b><span>${esc(d.blurb)}</span></button>`).join("")}</div></div>
-  <div><p class="lbl">Length</p><div class="lens" role="group" aria-label="Length">${MINUTES.map(m=>`<button type="button" class="len" data-bmin="${m}" aria-pressed="${B.min===m}">${fmtMin(m)}</button>`).join("")}</div></div>
+  <div><p class="lbl">About how long?</p><div class="lens" role="group" aria-label="Length">${MINUTES.map(m=>`<button type="button" class="len" data-bmin="${m}" aria-pressed="${B.min===m}">${fmtMin(m)}</button>`).join("")}</div></div>
   <div class="plan"><div class="hstats"><span><b>${plan.stops.length}</b> stops</span><span><b>${plan.stops.length*BASE}</b> points to win</span><span>Floor${plan.floors.length>1?"s":""} <b>${plan.floors.join(" and ")}</b></span></div>
   <p class="small muted">${plan.stops.length?`About ${plan.est} minutes of walking and searching, leaving time to look around. Collections: ${esc(plan.depts.join(", "))}.`:"Nothing fits. Try a longer hunt or another difficulty."}</p></div>
-  <div class="row"><button class="btn" data-bstart="1" ${S.busy||!plan.stops.length?"disabled":""}>Start the ${esc(fmtMin(B.min))} hunt</button><button class="btn ghost" data-bshuffle="1">Shuffle stops</button></div>
-  <p class="small muted">Start in the Great Hall. The clock starts when you tap Start, and you can invite friends once you're in.</p>
+  <div class="row"><button class="btn" data-bstart="1" ${S.busy||!plan.stops.length?"disabled":""}>Start this hunt</button><button class="btn ghost" data-bshuffle="1">Shuffle stops</button></div>
+  <p class="small muted">Start in the Great Hall and take your time: there's no clock. Tap Finish hunt when you're done, and invite friends once you're in.</p>
   ${S.msg.build?`<p class="msg ${S.msg.build[0]}">${esc(S.msg.build[1])}</p>`:""}</section>`;
 }
 async function startQuest(){
@@ -1230,12 +1230,12 @@ async function startQuest(){
   const now=Date.now(),id="q"+now.toString(36)+Math.random().toString(36).slice(2,6),T=themeById(B.theme);
   const name=T.id==="mix"?`${DIFF[B.diff].label} hunt · ${fmtMin(B.min)}`:`${T.name} · ${fmtMin(B.min)}`;
   const h={kind:"quest",public:false,museum:(museumOf()||MUSEUMS[0]).id,owner:uid(),name,date:new Date(now).toISOString().slice(0,10),status:"live",
-    difficulty:B.diff,theme:T.id,minutes:B.min,stops:plan.stops,est:plan.est,floors:plan.floors,startedAt:now,endsAt:now+B.min*60000,createdAt:now};
+    difficulty:B.diff,theme:T.id,minutes:B.min,stops:plan.stops,est:plan.est,floors:plan.floors,startedAt:now,createdAt:now};
   const me=playerName()||"Player";
   S.busy=true;S.msg.build=null;render();
   try{await S.db.doc("hunts/"+id).set(h);
     await S.db.doc(`hunts/${id}/teams/t1`).set({id:"t1",name:`${me.split(" ")[0]}'s team`,route:"q-"+id,createdAt:now,startedAt:now,hints:{},roster:[me],captainUid:uid(),members:[uid()]});
-    await S.db.doc(`users/${uid()}/plays/${id}`).set({hunt:id,team:"t1",name:me,at:now,kind:"quest",huntName:name,endsAt:h.endsAt});
+    await S.db.doc(`users/${uid()}/plays/${id}`).set({hunt:id,team:"t1",name:me,at:now,kind:"quest",huntName:name,done:false});
     S.db.doc("scores/"+id).set(scoreDoc({id,...h},`${me.split(" ")[0]}'s team`,0,0)).catch(()=>{});
     const seen=[...((S.udoc&&S.udoc.seen)||[]),...plan.stops].slice(-500);S.udoc={...(S.udoc||{}),seen};
     S.db.doc("users/"+uid()).set({seen},{merge:true}).catch(()=>{});
@@ -1245,11 +1245,11 @@ async function startQuest(){
 
 function questView(t,r){
   const h=huntInfo(),st=stats(t),over=huntStatus()==="ended",owner=h.owner===uid();
-  let html=`<section class="route qhead" style="${cv(r)}"><span class="rbadge"><span class="dot"></span>${h.theme&&h.theme!=="mix"?esc(themeById(h.theme).name)+" · ":""}${esc(DIFF[diffKey()].label)} · ${esc(fmtMin(h.minutes||0))} · Floor${(h.floors||[]).length>1?"s":""} ${esc((h.floors||[1]).join(" and "))}</span>
-    <div class="qtop"><h2>${esc(t.name)}</h2><span class="qclock ${over?"done":""}" id="qclock" role="timer" aria-label="Time left">${over?"Finished":fmtClock(h.endsAt-Date.now())}</span></div>
+  let html=`<section class="route qhead" style="${cv(r)}"><span class="rbadge"><span class="dot"></span>${h.theme&&h.theme!=="mix"?esc(themeById(h.theme).name)+" · ":""}${esc(DIFF[diffKey()].label)} · about ${esc(fmtMin(h.minutes||0))} · Floor${(h.floors||[]).length>1?"s":""} ${esc((h.floors||[1]).join(" and "))}</span>
+    <div class="qtop"><h2>${esc(t.name)}</h2>${over?`<span class="qclock done">Finished</span>`:""}</div>
     <div class="hstats"><span><b>${st.score}</b> points</span><span><b>${st.solved}/${r.clues.length}</b> found</span><span><b>${st.hints}</b> hint${st.hints===1?"":"s"}</span></div>
     ${over?"":`<p class="start"><b>Start:</b> the Great Hall, the main entrance on Fifth Avenue. Stops are listed in walking order.</p>`}
-    ${!over&&owner?`<div class="row"><button class="btn ghost sm" data-invite="1">Invite friends</button><button class="btn ghost sm" data-endquest="1">${S.confirm==="endq"?"Tap again to finish now":"Finish early"}</button>${S.confirm==="endq"?`<button class="btn ghost sm" data-cancelhint="1">Cancel</button>`:""}</div>`:""}
+    ${!over&&owner?`<div class="row"><button class="btn ghost sm" data-invite="1">Invite friends</button><button class="btn ghost sm" data-endquest="1">${S.confirm==="endq"?"Tap again to finish":"Finish hunt"}</button>${S.confirm==="endq"?`<button class="btn ghost sm" data-cancelhint="1">Cancel</button>`:""}</div>`:""}
     ${S.msg.invite?`<p class="msg ${S.msg.invite[0]}">${esc(S.msg.invite[1])}</p>`:""}</section><ol class="clues">`;
   r.clues.forEach((c,i)=>{
     const s=S.subs[subId(t.id,c.id)],n=hintsUsed(t,c.id),open=S.open===c.id,stt=s?s.status:null;
@@ -1262,20 +1262,20 @@ function questView(t,r){
 }
 function questSummary(){
   const t=myTeam(),r=t&&routeById[t.route];if(!t||!r)return `<div class="banner">This hunt has ended.</div>`;
-  const st=stats(t);return `<div class="banner ok"><b>Time's up.</b> You found ${st.solved} of ${r.clues.length} stops for ${st.score} points. It's saved on your <a href="#profile">profile</a>. See how you rank on the <a href="#leaders">leaderboard</a>.</div>`;
+  const st=stats(t);return `<div class="banner ok"><b>Hunt finished!</b> You found ${st.solved} of ${r.clues.length} stops for ${st.score} points. It's saved on your <a href="#profile">profile</a>. See how you rank on the <a href="#leaders">leaderboard</a>.</div>`;
 }
 function questJoin(){
   const h=huntInfo(),T=Object.values(S.teams)[0];
   if(!T)return `<div class="empty"><b>Loading…</b></div>`;
   if(huntStatus()==="ended")return `<section class="route"><h3>Hunt finished</h3><h2>${esc(h.name)}</h2><p class="start">${esc(T.name)} finished this hunt. Build your own from the <a href="#">Hunts</a> page.</p></section>`;
-  return `<section class="route"><h3>You're invited</h3><h2>Join ${esc(T.name)}</h2><p class="start">${esc(h.name)} at ${esc((MUSEUMS.find(m=>m.id===h.museum)||MUSEUMS[0]).short)}, ${fmtClock(h.endsAt-Date.now())} left. Everyone sees the clues; the captain enters answers.</p></section>
+  return `<section class="route"><h3>You're invited</h3><h2>Join ${esc(T.name)}</h2><p class="start">${esc(h.name)} at ${esc((MUSEUMS.find(m=>m.id===h.museum)||MUSEUMS[0]).short)}, about ${esc(fmtMin(h.minutes||0))}. Everyone sees the clues; the captain enters answers.</p></section>
   <form class="panel" id="playerForm" onsubmit="return false"><label class="f" for="playerName">Your name<input type="text" id="playerName" maxlength="40" autocomplete="off" value="${esc(S.draft.player??S.myName??(S.user&&S.user.displayName)??"")}"></label>
   <div class="row"><button class="btn" type="button" data-rejoin="${esc(T.id)}" ${S.busy?"disabled":""}>Join ${esc(T.name)}</button></div>${S.msg.rejoin?`<p class="msg bad">${esc(S.msg.rejoin)}</p>`:""}</form>`;
 }
 function questRules(){
   const c=hintCosts();
   return `<section class="rules"><h3>How it works</h3>
-  <p>Each stop is worth <b>${BASE} points</b>. Find the object, read its label and type the answer. Wrong guesses don't cost anything, so try again.</p>
+  <p>Each stop is worth <b>${BASE} points</b>. Find the object, read its label and type the answer. Wrong guesses don't cost anything, so try again. There's no clock: tap Finish hunt when you're done.</p>
   <p>Hints cost points: ${c.map((x,i)=>`the ${i?"second":"first"} takes <b>${x}</b> off that stop`).join(", and ")}. Stuck? You can skip a stop and see the answer for 0 points.</p>
   <p>After you solve a stop, add a photo to keep it on your profile.</p></section>`;
 }
@@ -1289,8 +1289,9 @@ async function inviteFriends(){
 async function endQuest(){
   if(S.confirm!=="endq"){S.confirm="endq";return render()}
   S.confirm=null;const h=huntInfo();S.hunts[S.hunt]={...h,status:"ended",endedAt:Date.now()};render();
+  await postScore(true);
   try{await S.db.doc("hunts/"+S.hunt).update({status:"ended",endedAt:Date.now()})}catch(e){fail(e,"invite")}
-  postScore();
+  S.db.doc("users/"+uid()+"/plays/"+S.hunt).set({done:true},{merge:true}).catch(()=>{});
 }
 async function revealStop(cid){
   const t=myTeam();if(!amCaptain(t)||huntStatus()!=="live")return;
@@ -1314,9 +1315,9 @@ function questPhotoBox(t,c,s){
 const localDay=ms=>{const d=new Date(ms);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 function scoreDoc(h,team,score,solved){return {hunt:h.id,uid:h.owner,team:String(team||"Team").slice(0,40),museum:h.museum||"met",theme:h.theme||"mix",difficulty:h.difficulty,minutes:h.minutes,
   score,solved,total:(h.stops||[]).length,day:localDay(h.startedAt),at:h.startedAt,updatedAt:Date.now()}}
-async function postScore(){
+async function postScore(done){
   const h=huntInfo(),t=myTeam();if(!h||h.kind!=="quest"||h.owner!==uid()||!t)return;
-  const st=stats(t);try{await S.db.doc("scores/"+S.hunt).set(scoreDoc(h,t.name,st.score,st.solved))}catch(e){}
+  const st=stats(t);try{await S.db.doc("scores/"+S.hunt).set({...scoreDoc(h,t.name,st.score,st.solved),done:!!done||h.status==="ended"})}catch(e){}
 }
 async function loadLeaders(){
   const L=S.lb||(S.lb={range:"today",theme:"all"});L.loading=true;render();
@@ -1341,7 +1342,7 @@ function viewLeaders(){
   const tname=L.theme==="all"?"":` for ${themeById(L.theme).name}`;
   if(!rows.length)return html+`<div class="empty"><b>No scores ${L.range==="today"?"today":"yet"}${esc(tname)}</b>Build a hunt from the <a href="#">Hunts</a> page and your score shows up here as you play.</div>`;
   html+=`<div class="lb">`;
-  rows.forEach((r,i)=>{const mine=r.uid===uid(),live=r.at+r.minutes*60000>now&&r.day===localDay(now);
+  rows.forEach((r,i)=>{const mine=r.uid===uid(),live=!r.done&&!(r.at+r.minutes*60000*3<now)&&r.day===localDay(now);
     html+=`<div class="lrow ${mine?"me":""}"><span class="rank">${i+1}</span>
     <div class="lname"><b>${esc(r.team)}${mine?' <span class="small muted" style="font-family:var(--sans);font-weight:500">(you)</span>':""}</b>
     <div class="sub"><span>${esc(themeById(r.theme).name)}</span><span>${esc((DIFF[r.difficulty]||DIFF.medium).label)} · ${esc(fmtMin(r.minutes))}</span><span>${r.solved}/${r.total} found</span>${L.range==="all"?`<span>${esc(fmtDate(r.day))}</span>`:""}${live?`<span class="chip ok">Playing now</span>`:""}</div></div>

@@ -15,6 +15,7 @@ service cloud.firestore {
       return d.status == 'live' && (!('endsAt' in d) || request.time.toMillis() <= d.endsAt + 60000);
     }
     // A player building their own hunt: private, live now, one of the offered lengths and difficulties.
+    // Hunts have no clock; an end time is optional (older hunts had one).
     function questCreate() {
       let d = request.resource.data;
       return signedIn() && d.kind == 'quest' && d.owner == request.auth.uid && d.public == false
@@ -22,7 +23,7 @@ service cloud.firestore {
         && d.difficulty in ['easy', 'medium', 'hard']
         && d.stops is list && d.stops.size() > 0 && d.stops.size() <= 40
         && d.startedAt is int && d.startedAt >= request.time.toMillis() - 120000
-        && d.endsAt is int && d.endsAt <= request.time.toMillis() + d.minutes * 60000 + 120000;
+        && (!('endsAt' in d) || (d.endsAt is int && d.endsAt <= request.time.toMillis() + d.minutes * 60000 + 120000));
     }
     function huntOpen(h) { return hunt(h).status in ['live', 'upcoming']; }
     function isCaptain(h, t) {
@@ -110,7 +111,7 @@ service cloud.firestore {
       }
     }
 
-    // Leaderboard: one score per player-built hunt, posted by its owner while the hunt runs.
+    // Leaderboard: one score per player-built hunt, posted by its owner until the hunt is finished.
     // The score must fit the hunt (at most 100 per stop) and repeat the hunt's own settings.
     match /scores/{h} {
       allow read: if signedIn();
@@ -127,7 +128,8 @@ service cloud.firestore {
         && request.resource.data.score <= hunt(h).stops.size() * 100
         && request.resource.data.solved is int && request.resource.data.solved <= request.resource.data.total
         && request.resource.data.team is string && request.resource.data.team.size() <= 40
-        && request.time.toMillis() <= hunt(h).endsAt + 600000;
+        && ((('endsAt' in hunt(h)) && request.time.toMillis() <= hunt(h).endsAt + 600000)
+            || (!('endsAt' in hunt(h)) && hunt(h).status == 'live'));
       allow delete: if isAdmin();
     }
 
