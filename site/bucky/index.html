@@ -1633,7 +1633,7 @@ boot();
     h=h.replace(/<b>\d+\/0<\/b> found/,`<b>${art.filter(done).length}/${art.length}</b> art · <b>${bq.filter(done).length}/${bq.length}</b> Bucky`)
       .replace("Stops are listed in walking order.","The art questions are in walking order and end at the Temple of Dendur. Bucky questions can be done any time.")
       .replace("See who's ahead on the Leaderboard tab.","See who's ahead on the Scores tab.")
-      .replace('<div class="qtop">',`<p class="lbl">${esc(r.name)}</p><div class="qtop">`);
+      .replace(/<span class="rbadge"><span class="dot"><\/span>[^<]*<\/span>\s*/,"");
     const cap=t.captainUid?`<p class="small">Captain: <b>${esc(t.captainName||"")}</b>${t.captainUid===uid()?" (you)":""}</p>`
       :`<div class="banner">${esc(t.name)} doesn't have a captain yet. The captain enters the answers and photos. <button class="btn sm" type="button" data-becap="1">Be the captain</button></div>`;
     h=h.replace(/<ol class="clues"><\/ol>$/,"");
