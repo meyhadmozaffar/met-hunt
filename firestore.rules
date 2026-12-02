@@ -31,6 +31,17 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/hunts/$(h)/teams/$(t)).data.get('captainUid', null) == request.auth.uid;
     }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // Hunts set up with a photo bonus (a birthday tour, say): after solving a stop, the captain
+    // adds +25 for a group photo, once per stop, with no judge.
+    function photoBonus(h) {
+      return hunt(h).get('photoBonus', false) == true
+        && resource.data.status == 'correct'
+        && resource.data.get('bonusPhoto', '') != 'saved'
+        && changed().hasOnly(['bonusPhoto', 'bonusAt', 'teamBonus', 'teamPhoto', 'points'])
+        && request.resource.data.bonusPhoto == 'saved'
+        && request.resource.data.teamBonus == true
+        && request.resource.data.points == resource.data.get('points', 0) + 25;
+    }
 
     // Each player's own profile and the list of hunts they played.
     match /users/{uid} {
@@ -97,12 +108,13 @@ service cloud.firestore {
         allow update: if isAdmin() || (huntLive(h)
           && isCaptain(h, resource.data.team)
           && request.resource.data.team == resource.data.team
-          && request.resource.data.get('points', 0) <= 100
-          && request.resource.data.get('teamBonus', false) == false
-          && (!(resource.data.status in ['correct', 'skipped'])
-              || (resource.data.status == 'correct'
-                  && changed().hasOnly(['bonusPhoto', 'bonusAt'])
-                  && request.resource.data.bonusPhoto in ['pending', 'saved'])));
+          && ((request.resource.data.get('points', 0) <= 100
+               && request.resource.data.get('teamBonus', false) == false
+               && (!(resource.data.status in ['correct', 'skipped'])
+                   || (resource.data.status == 'correct'
+                       && changed().hasOnly(['bonusPhoto', 'bonusAt'])
+                       && request.resource.data.bonusPhoto in ['pending', 'saved'])))
+              || photoBonus(h)));
         allow delete: if isAdmin();
       }
 

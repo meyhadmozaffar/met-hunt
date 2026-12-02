@@ -1294,9 +1294,9 @@ async function questNewTeam(name){
 }
 function questJoin(){
   const h=huntInfo(),T=Object.values(S.teams)[0];
+  if(h.teams&&huntStatus()!=="ended")return questTeamsJoin(h);
   if(!T)return `<div class="empty"><b>Loading…</b></div>`;
   if(huntStatus()==="ended")return `<section class="route"><h3>Hunt finished</h3><h2>${esc(h.name)}</h2><p class="start">${esc(T.name)} finished this hunt. Build your own from the <a href="#">Hunts</a> page.</p></section>`;
-  if(h.teams)return questTeamsJoin(h);
   return `<section class="route"><h3>You're invited</h3><h2>Join ${esc(T.name)}</h2><p class="start">${esc(h.name)} at ${esc((MUSEUMS.find(m=>m.id===h.museum)||MUSEUMS[0]).short)}, about ${esc(fmtMin(h.minutes||0))}. Everyone sees the clues; the captain enters answers.</p></section>
   <form class="panel" id="playerForm" onsubmit="return false"><label class="f" for="playerName">Your name<input type="text" id="playerName" maxlength="40" autocomplete="off" value="${esc(S.draft.player??S.myName??(S.user&&S.user.displayName)??"")}"></label>
   <div class="row"><button class="btn" type="button" data-rejoin="${esc(T.id)}" ${S.busy?"disabled":""}>Join ${esc(T.name)}</button></div>${S.msg.rejoin?`<p class="msg bad">${esc(S.msg.rejoin)}</p>`:""}</form>`;

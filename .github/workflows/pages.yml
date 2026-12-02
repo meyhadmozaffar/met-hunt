@@ -1,0 +1,42 @@
+name: Deploy Bucky's Birthday Tour to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Add the web API key
+        env:
+          KEY: ${{ secrets.FIREBASE_WEB_API_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::error::Add the FIREBASE_WEB_API_KEY repository secret"; exit 1; fi
+          sed -i "s|PASTE_NEW_API_KEY|$KEY|" site/index.html
+          if grep -q PASTE_NEW_API_KEY site/index.html; then exit 1; fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
