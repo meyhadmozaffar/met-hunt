@@ -26,9 +26,9 @@ jobs:
 
       - name: Add the web API key
         env:
-          KEY: ${{ secrets.FIREBASE_WEB_API_KEY }}
+          KEY: ${{ secrets.FIREBASE_WEB_API_KEY || vars.FIREBASE_WEB_API_KEY }}
         run: |
-          if [ -z "$KEY" ]; then echo "::error::Add the FIREBASE_WEB_API_KEY repository secret"; exit 1; fi
+          if [ -z "$KEY" ]; then echo "::error::No FIREBASE_WEB_API_KEY found. Add it under Settings > Secrets and variables > Actions (Secrets or Variables tab, exact name)"; exit 1; fi
           grep -rl PASTE_NEW_API_KEY site | xargs -r sed -i "s|PASTE_NEW_API_KEY|$KEY|"
           if grep -rq PASTE_NEW_API_KEY site; then exit 1; fi
 
