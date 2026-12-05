@@ -497,7 +497,7 @@ function viewBoard(){
     html+=`<div class="lrow ${t.id===S.me?"me":""}" style="${cv(r)}"><span class="rank">${i+1}</span>
     <div class="lname"><b>${esc(t.name)}${captainOf(t)?` <span class="lcap">(${esc(captainOf(t))})</span>`:""}${t.id===S.me?' <span class="small muted" style="font-family:var(--sans);font-weight:500">(you)</span>':""}</b>
     <div class="sub">${isQuest()?"":`<span class="tier">${tierFor(s.score)}</span><span class="rbadge" style="text-transform:none;letter-spacing:0;font-weight:500"><span class="dot"></span>${esc(r?.name||"")}</span>`}<span>${s.solved}/${s.total} found${s.pending?` · ${s.pending} in review`:""}</span>${players(t)?`<span>${players(t)} player${players(t)===1?"":"s"}</span>`:""}</div></div>
-    <div class="score"><b>${s.score}</b><span>${s.bonus?`incl. +${s.bonus} speed`:`${s.hints} hint${s.hints===1?"":"s"}`}</span></div>
+    <div class="score"><b>${s.score}</b><span>${s.selfies?`incl. +${s.bonus} from ${s.selfies} selfie${s.selfies===1?"":"s"}`:s.bonus?`incl. +${s.bonus} speed`:`${s.hints} hint${s.hints===1?"":"s"}`}</span></div>
     <div class="bar">${s.cells.map(c=>`<i class="${c}"></i>`).join("")}</div></div>`});html+=`</div>`}
   if(!isQuest())html+=`<section class="rules"><h3>Ranks</h3><p class="small muted">Your title is based on your share of the ${MAX} possible points.</p><div class="tiers">${TIERS.map(([n,p])=>`<div><b>${n}</b>${Math.ceil(p*MAX)}+ pts</div>`).join("")}</div></section>`;
   return html;
@@ -1338,7 +1338,9 @@ async function revealStop(cid){
   S.subs[id]=sub;S.msg[cid]=null;render();
   try{await HD.doc("subs/"+id).set(sub)}catch(e){fail(e,cid)}
 }
-function questPhotoBox(t,c,s){
+const _qpb=(...a)=>_questPhotoBox(...a);
+function questPhotoBox(t,c,s){return _questPhotoBox(t,c,s)}
+function _questPhotoBox(t,c,s){
   if(s.bonusPhoto==="saved")return `<p class="small muted">Photo saved to your profile.</p>`;
   if(!amCaptain(t)||huntStatus()!=="live")return "";
   const d=S.draft[c.id]||{};
@@ -1586,7 +1588,7 @@ boot();
     S.unsub.push(()=>{if(wallFor===hid)wallFor=null});
   }
   const photoTime=p=>{const id=String(p.id||""),s=S.subs[id.replace(/-bonus$/,"")];return s?((id.endsWith("-bonus")?s.bonusAt:s.at)||s.at||0):0};
-  const photoLabel=p=>{const t=S.teams[p.team],c=clueById[p.clue]||{};return {team:(t&&t.name)||"A team",what:c.task?c.riddle:(c.title||"")}};
+  const photoLabel=p=>{const t=S.teams[p.team],c=clueById[p.clue]||{};return {team:(t&&t.name)||"A team",what:c.task?c.riddle:(String(p.id||"").endsWith("-bonus")?"Team selfie · +"+TEAM_BONUS+" · ":"")+(c.title||"")}};
   function viewPhotos(){
     watchWall();
     let h=`<section class="route"><h3>${esc(huntInfo().name||"")}</h3><h2>Photos</h2><p class="small muted">Every team's photos, as they come in. Tap one to see it bigger.</p></section>`;
@@ -1614,7 +1616,25 @@ boot();
     const team=el.querySelector('[data-tab="team"]');if(team)team.before(btn);else el.appendChild(btn);
     const board=el.querySelector('[data-tab="board"]');if(board)board.textContent="Scores";
     el.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x.dataset.tab===S.tab)))};
-  questRules=function(){const r=_rules();return isTour()?r+`<section class="rules"><h3>Bucky questions</h3><p>Five stops are Bucky questions: there's nothing to type. The captain uploads the photo (or, for the stand-up bit, taps that you filmed it) for <b>${BASE} points</b>.</p></section>`:r};
+  questRules=function(){const r=_rules();return isTour()?r+`<section class="rules"><h3>Bucky questions</h3><p>Five stops are Bucky questions: there's nothing to type. The captain uploads the photo (or, for the stand-up bit, taps that you filmed it) for <b>${BASE} points</b>.</p><h3>Selfie bonus</h3><p>After you answer an art question, the captain can add a team selfie with the art for <b>+${TEAM_BONUS} bonus points</b>. Selfies show up on the Photos tab, and the bonus counts on the Scores tab.</p></section>`:r};
+  /* Selfie bonus: once an art question is answered, the captain can add a team selfie with the art for +25.
+     The selfie goes on the Photos tab; the bonus is counted from the saved selfie (subs.bonusPhoto=="saved"). */
+  const selfieOn=s=>!!(s&&s.status==="correct"&&s.bonusPhoto==="saved"&&!s.teamBonus&&!(clueById[s.clue]||{}).task);
+  const _stats=stats;
+  stats=function(t,SUBS=S.subs){const r=_stats(t,SUBS);if(!isTour())return r;
+    const n=Object.values(SUBS).filter(x=>x.team===t.id&&selfieOn(x)&&SUBS[subId(t.id,x.clue)]===x).length;
+    return {...r,score:r.score+n*TEAM_BONUS,bonus:n*TEAM_BONUS,selfies:n}};
+  questPhotoBox=function(t,c,s){
+    if(!isTour())return _qpb(t,c,s);
+    if(s.bonusPhoto==="saved")return `<p class="msg ok">Selfie added: <b>+${TEAM_BONUS} bonus points</b>. Everyone can see it on the Photos tab.</p>`;
+    if(huntStatus()!=="live")return "";
+    if(!amCaptain(t))return `<p class="small muted">Bonus: your captain${captainOf(t)?`, ${esc(captainOf(t))},`:""} can add a team selfie with this art for +${TEAM_BONUS} points.</p>`;
+    const d=S.draft[c.id]||{};
+    return `<div class="answer"><label class="f" for="bp-${c.id}">Bonus: add a team selfie with the art for +${TEAM_BONUS} points<input type="file" id="bp-${c.id}" data-bphoto="${c.id}" accept="image/*" capture="user"></label>
+    ${d.bphoto?`<img class="preview" src="${d.bphoto}" alt="Your team selfie">`:""}
+    <div class="row"><button class="btn sm" data-bsubmit="${c.id}" ${!d.bphoto||S.busy?"disabled":""}>Add selfie · +${TEAM_BONUS} pts</button></div>
+    ${S.msg["b"+c.id]?`<p class="msg ${S.msg["b"+c.id][0]}">${esc(S.msg["b"+c.id][1])}</p>`:""}</div>`;
+  };
   /* captains are chosen, so the captain's name is stored on the team */
   const _captainOf=captainOf;
   captainOf=function(t){if(t&&String(t.route||"").startsWith("q-"+HUNT))return t.captainName||"";return _captainOf(t)};
@@ -1698,7 +1718,7 @@ boot();
   const clock=ms=>new Date(ms).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
   function raceChart(){
     const teams=Object.values(S.teams).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)),h=huntInfo();
-    const ev=Object.values(S.subs).filter(x=>x.status==="correct"&&x.at&&S.teams[x.team]);
+    const ev=Object.values(S.subs).filter(x=>x.status==="correct"&&x.at&&S.teams[x.team]).flatMap(x=>selfieOn(x)?[x,{team:x.team,at:x.bonusAt||x.at,points:TEAM_BONUS}]:[x]);
     let html=`<section class="race" aria-label="Scores over the game"><h3>The race so far</h3>`;
     if(!ev.length)return html+`<p class="small muted">The race chart fills in as teams score.</p></section>`;
     const t0=Math.min(h.startedAt||Infinity,...ev.map(x=>x.at)),t1=Math.max(huntStatus()==="ended"&&h.endedAt?h.endedAt:Date.now(),...ev.map(x=>x.at))+1;
