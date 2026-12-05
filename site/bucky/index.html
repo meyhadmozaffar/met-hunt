@@ -1438,6 +1438,18 @@ boot();
     hints:["European Paintings starts at the top of the Great Hall's main staircase on Floor 2. Look for the French portraits of the 1780s. It hangs in the same room as portraits by another famous woman painter, Élisabeth Vigée Le Brun.","Gallery 632"],
     ah:[],kh:["a3d644f8b2fcd829e857", "da8a552630bd0674f24c", "d1823b99ef7113e995c1", "54eec124a6399787eb85"],url:"https://www.metmuseum.org/art/collection/search/436840"};
   POOL.labille=["EP",2,80,11,2];KEY.labille={key:"Adélaïde Labille-Guiard · Self-Portrait with Two Pupils (Gallery 632)"};
+  /* Jacques-Louis David, The Death of Socrates (object 436105, gallery 634). */
+  clueById.socrates={id:"socrates",title:"The Death of Socrates",where:"European Paintings, Floor 2",
+    riddle:"A philosopher keeps teaching his students as he reaches for a cup.",q:"What is in the cup?",
+    hints:["European Paintings starts at the top of the Great Hall's main staircase on Floor 2. Look for the large French paintings of the late 1700s.","Gallery 634"],
+    ah:[],kh:[],url:"https://www.metmuseum.org/art/collection/search/436105"};
+  POOL.socrates=["EP",2,82,14,2];KEY.socrates={key:"Hemlock (poison)"};
+  /* Claude Monet, Bridge over a Pond of Water Lilies (object 437127, gallery 819). */
+  clueById.monet={id:"monet",title:"Monet's bridge",where:"19th-Century European Paintings, Floor 2",
+    riddle:"Monet's little Japanese footbridge arches over the pond in his garden at Giverny.",q:"What flowers float on the pond?",
+    hints:["19th-Century European Paintings is on Floor 2, south of the main European Paintings galleries. Follow the signs for 19th- and Early 20th-Century European Paintings. Look for the Impressionist paintings by Monet.","Gallery 819"],
+    ah:[],kh:[],url:"https://www.metmuseum.org/art/collection/search/437127"};
+  POOL.monet=["C19",2,72,-78,2];KEY.monet={key:"Water lilies"};
   POOL.constantine=["GR",1,40,-112,2];KEY.constantine={key:"Constantine I · Marble portrait head of the Emperor Constantine I (Gallery 169)"};
   DEPT.GH="Great Hall";POOL.gh=["GH",1,0,5,1];
   /* the five Bucky questions: a photo (or a filmed bit), nothing to type */
@@ -1453,7 +1465,12 @@ boot();
   const ART={
     a6:["Golden-hour glow","Bucky approves of this lighting: Vermeer painted a young woman by a window in soft morning light."],
     labille:["Hot girls for Zohran","Hot girls for Zohran, 1785 edition: a woman artist painted herself at her easel with two of her women students, the original girl squad. She fought to get more women into France's Royal Academy."],
-    e1:["She wore the pants","One of the biggest canvases in the 19th-century galleries shows horses being shown off at a Paris horse market. The artist got police permission to wear trousers so she could sketch there."],
+    e1:["She wore the pants","One of the biggest canvases in the 19th-century galleries shows horses being shown off at a Paris horse market. The artist got police permission to wear trousers so she could sketch there.",
+        "Who painted it?",["Rosa Bonheur","bonheur","rosa bonheur"]],
+    socrates:["Speaking truth to power","Bucky never backs down from a debate. In this painting, the philosopher Socrates keeps teaching his students, even as he reaches for the cup he's been sentenced to drink.",
+        "What is in the cup?",["Hemlock (poison)","hemlock","poison","poisoned","poisonous"]],
+    monet:["Self-care Sunday","Bucky's idea of self-care: a quiet garden. Find Monet's little Japanese footbridge arching over his pond at Giverny.",
+        "What flowers float on the pond?",["Water lilies","lilies","lily","water lily","waterlilies","waterlily","lily pads","lilypads"]],
     b5:["Birthday dance floor","Every birthday needs a dancer. She's fourteen, cast in bronze, and wears a real tutu."],
     c3:[null,null],
     a8:["Hosting like Bucky","Bucky knows how to host. This whole wood-paneled reception room from 18th-century Damascus was built for welcoming guests."],
@@ -1467,8 +1484,8 @@ boot();
     a9:[null,null,"What is the giant column made of?",["Marble","marble","stone"]],
     constantine:["Feeling like royalty","Bucky's not big on emperors, but it's her birthday, so she gets to feel like royalty today. Go meet a real one: a larger-than-life marble head of a Roman ruler. A whole city, Constantinople, was named after him.",
         "Which emperor is it?",["Constantine","constantine","constantin"]],
-    d9:["Selfie king","Before selfies, there was Van Gogh: he painted himself again and again. Find the red-bearded painter in his summer look.",
-        "What is he wearing on his head?",["A straw hat","hat","straw","sun hat","sunhat"]],
+    d9:["Selfie king","Before selfies, there was Van Gogh: he painted himself again and again. Find the red-bearded painter in his straw hat. Money was tight, so he reused this canvas: there's another painting on the back, and the label tells you what it is.",
+        "What is painted on the back of this self-portrait?",["The Potato Peeler (a woman peeling potatoes)","potato","potatoes","peeler","peeling","potato peeler"]],
     c4:["Pointing the way","Bucky's a local celebrity in the Muslim community, so she knows this one by heart: a tall prayer niche covered in blue and turquoise tile, from 14th-century Iran.",
         "A prayer niche like this shows which way to face when praying. Toward which holy city?",["Mecca","mecca","makkah","meccah","kaaba","kabah","qibla"]],
     a5:[null,null,"What shape is the doorway you walk through to enter the courtyard?",["Round","round","circle","circular","moon","oval"]],
@@ -1490,7 +1507,7 @@ boot();
   hintLabel=function(n){return isTour()?"Reveal gallery number":_hl(n)};
   const R=str=>str.split(" ").map(x=>x.startsWith("tk-")?x:"bk-"+x);
   /* art questions in walking order (Dendur last); Bucky questions can be answered any time */
-  const ART_ROUTES={A:R("labille b5 c3 b6 a8 a3 a2 w0 a4 b2"),B:R("c5 a9 constantine d9 c4 a5 c1 a3 d6 b2")};
+  const ART_ROUTES={A:R("labille b5 c3 b6 a8 a3 a2 w0 a4 b2"),B:R("constantine socrates e1 monet d9 c4 a5 a3 d6 b2")};
   const BUCKY_QS=R("tk-wishes tk-derm tk-dating tk-standup tk-risk");
   const rev=L=>L.slice(0,-1).reverse().concat(L.slice(-1));  /* reversed, but every route still ends at Dendur */
   const ROUTES_BD={A:ART_ROUTES.A.concat(BUCKY_QS),B:ART_ROUTES.B.concat(BUCKY_QS)};
