@@ -1440,16 +1440,16 @@ boot();
   POOL.labille=["EP",2,80,11,2];KEY.labille={key:"Adélaïde Labille-Guiard · Self-Portrait with Two Pupils (Gallery 632)"};
   /* Jacques-Louis David, The Death of Socrates (object 436105, gallery 634). */
   clueById.socrates={id:"socrates",title:"The Death of Socrates",where:"European Paintings, Floor 2",
-    riddle:"A philosopher keeps teaching his students as he reaches for a cup.",q:"What is in the cup?",
+    riddle:"A philosopher keeps teaching his students as he reaches for a cup.",q:"Who is sitting at the end of the bed?",
     hints:["European Paintings starts at the top of the Great Hall's main staircase on Floor 2. Look for the large French paintings of the late 1700s.","Gallery 634"],
     ah:[],kh:[],url:"https://www.metmuseum.org/art/collection/search/436105"};
-  POOL.socrates=["EP",2,82,14,2];KEY.socrates={key:"Hemlock (poison)"};
-  /* Claude Monet, Bridge over a Pond of Water Lilies (object 437127, gallery 819). */
-  clueById.monet={id:"monet",title:"Monet's bridge",where:"19th-Century European Paintings, Floor 2",
-    riddle:"Monet's little Japanese footbridge arches over the pond in his garden at Giverny.",q:"What flowers float on the pond?",
+  POOL.socrates=["EP",2,82,14,2];KEY.socrates={key:"Plato"};
+  /* Claude Monet, Rouen Cathedral: The Portal (Sunlight) (object 437124, gallery 819). */
+  clueById.monet={id:"monet",title:"Rouen Cathedral",where:"19th-Century European Paintings, Floor 2",
+    riddle:"Monet painted the front of Rouen Cathedral again and again, in different light at different times of day.",q:"What light does the title say this one was painted in?",
     hints:["19th-Century European Paintings is on Floor 2, south of the main European Paintings galleries. Follow the signs for 19th- and Early 20th-Century European Paintings. Look for the Impressionist paintings by Monet.","Gallery 819"],
-    ah:[],kh:[],url:"https://www.metmuseum.org/art/collection/search/437127"};
-  POOL.monet=["C19",2,72,-78,2];KEY.monet={key:"Water lilies"};
+    ah:[],kh:[],url:"https://www.metmuseum.org/art/collection/search/437124"};
+  POOL.monet=["C19",2,72,-78,2];KEY.monet={key:"Sunlight"};
   POOL.constantine=["GR",1,40,-112,2];KEY.constantine={key:"Constantine I · Marble portrait head of the Emperor Constantine I (Gallery 169)"};
   DEPT.GH="Great Hall";POOL.gh=["GH",1,0,5,1];
   /* the five Bucky questions: a photo (or a filmed bit), nothing to type */
@@ -1468,9 +1468,9 @@ boot();
     e1:["She wore the pants","One of the biggest canvases in the 19th-century galleries shows horses being shown off at a Paris horse market. The artist got police permission to wear trousers so she could sketch there.",
         "Who painted it?",["Rosa Bonheur","bonheur","rosa bonheur"]],
     socrates:["Speaking truth to power","Bucky never backs down from a debate. In this painting, the philosopher Socrates keeps teaching his students, even as he reaches for the cup he's been sentenced to drink.",
-        "What is in the cup?",["Hemlock (poison)","hemlock","poison","poisoned","poisonous"]],
-    monet:["Self-care Sunday","Bucky's idea of self-care: a quiet garden. Find Monet's little Japanese footbridge arching over his pond at Giverny.",
-        "What flowers float on the pond?",["Water lilies","lilies","lily","water lily","waterlilies","waterlily","lily pads","lilypads"]],
+        "Who is sitting at the end of the bed?",["Plato","plato"]],
+    monet:["Golden Hour","Bucky knows golden hour is everything. Monet knew it too: he painted the front of Rouen Cathedral more than thirty times, chasing the light at different times of day. Find the Met's version and read the title.",
+        "What time of day, or what kind of light, was this one painted in?",["Sunlight (the title is The Portal (Sunlight))","sunlight","sun","sunny","sunshine","sunlit","daylight","daytime","midday","noon","afternoon"]],
     b5:["Birthday dance floor","Every birthday needs a dancer. She's fourteen, cast in bronze, and wears a real tutu."],
     c3:[null,null],
     a8:["Hosting like Bucky","Bucky knows how to host. This whole wood-paneled reception room from 18th-century Damascus was built for welcoming guests."],
@@ -1491,8 +1491,8 @@ boot();
     a5:[null,null,"What shape is the doorway you walk through to enter the courtyard?",["Round","round","circle","circular","moon","oval"]],
     c1:["Step one: hydrate","Every good skincare routine starts with water. Find somewhere calm: a stone basin filled with still water in the Japanese galleries.",
         "What is the basin made of?",["Stone","stone","basalt","rock","granite"]],
-    d6:["The original girlboss","Before \"girlboss\" was a word, a woman ruled Egypt as king. Find the room full of her statues, including some where she's a sphinx.",
-        "A sphinx has a human head and the body of which animal?",["Lion","lion","lioness"]],
+    d6:["The original girlboss","Before \"girlboss\" was a word, a woman ruled Egypt as king. Find the room full of her statues. They were dug up at the grand temple built for her after death, and the labels tell you where.",
+        "What is the name of her mortuary temple?",["Deir el-Bahri","deir","bahri","bahari","djeser","djeseru","dayr"]],
     b2:["The grand finale","Finish in one of the most beautiful rooms in New York: a whole Egyptian temple in a glass room beside Central Park, with a reflecting pool. Happy birthday, Bucky!"]};
   Object.entries(ART).forEach(([base,[title,riddle,q,ans]])=>{const b=clueById[base];if(!b)return;const id="bk-"+base;
     clueById[id]={...b,id,title:title||b.title,riddle:riddle||b.riddle};POOL[id]=POOL[base];THEME_OF[id]=["bday"];KEY[id]=KEY[base];
