@@ -1481,6 +1481,9 @@ boot();
     clueById[id]={...b,id,title:title||b.title,riddle:riddle||b.riddle};POOL[id]=POOL[base];THEME_OF[id]=["bday"];KEY[id]=KEY[base];
     if(q){const c=clueById[id];c.q=q;c.kh=[];KEY[id]={key:ans[0]};  /* easier question: accept any of these words */
       Promise.all(ans.slice(1).map(w=>h(toks(w).join(" ")))).then(hs=>{c.kh.push(...hs.filter(Boolean))})}});
+  /* locations show the collection and floor only, never the exact gallery number */
+  const _wf=whereFor;
+  whereFor=function(c){const w=_wf(c);return c&&/^(bk|tk)-/.test(c.id)?String(w).replace(/\s*\(Gallery \d+\)/g,"").replace(/\s*·\s*Gallery \d+/g,""):w};
   const R=str=>str.split(" ").map(x=>x.startsWith("tk-")?x:"bk-"+x);
   /* art questions in walking order (Dendur last); Bucky questions can be answered any time */
   const ART_ROUTES={A:R("labille b5 c3 b6 a8 a3 a2 w0 a4 b2"),B:R("c5 a9 constantine d9 c4 a5 c1 a3 d6 b2")};
