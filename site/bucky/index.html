@@ -725,6 +725,9 @@ async function submit(cid){
   try{
     if(type==="photo")await HD.doc("photos/"+id).set({id,team:t.id,clue:cid,img:d.photo});
     const sub={id,team:t.id,clue:cid,route:t.route,type,teamPhoto:type==="photo"&&!!d.tp,text:text.slice(0,200),hints:n,status,points:status==="correct"?pts(n):0,at:Date.now()};
+    if(isQuest()&&status==="correct"){let had=!!(S.selfieUp&&S.selfieUp[id]);
+      if(!had){try{had=(await HD.doc("photos/"+id+"-bonus").get()).exists}catch(e){}}
+      if(had){sub.bonusPhoto="saved";sub.bonusAt=Date.now()}}
     await HD.doc("subs/"+id).set(sub);S.subs[id]=sub;if(isQuest()&&status==="correct")postScore();
     S.msg[cid]=status==="correct"?["ok",`Correct! +${pts(n)} points.`]:type==="acc"?["pend","That number isn't an exact match. We sent it to the judge in case the label differs."]:null;
     S.draft[cid]={};
@@ -1536,7 +1539,7 @@ boot();
   const _clueBody=clueBody,_where=whereFor,_rules=questRules;
   whereFor=function(c){return c.task?c.where:_where(c)};
   clueBody=function(t,c,s,n){
-    if(!c.task)return _clueBody(t,c,s,n);
+    if(!c.task)return _clueBody(t,c,s,n)+preSelfie(t,c,s);
     const done=s&&s.status==="correct";
     let h=`<p class="riddle">${esc(c.riddle)}</p><p class="small muted">A Bucky question: nothing to type. ${c.video?"Film it on a phone, then tap below. Keep the video to show Bucky!":"Snap it and upload it to score."}</p>`;
     if(done)return h+`<p class="result msg ok">Done! +${s.points} points.${s.type==="photo"?" Everyone can see it on the Photos tab.":""}</p>`;
@@ -1549,6 +1552,26 @@ boot();
     <div class="row"><button class="btn" data-tsubmit="${c.id}" ${!d.bphoto||S.busy?"disabled":""}>Submit photo · ${BASE} pts</button></div>
     ${S.msg[c.id]?`<p class="msg ${S.msg[c.id][0]}">${esc(S.msg[c.id][1])}</p>`:""}</div>`;
   };
+  /* the selfie can go up before the answer; its +25 counts once the answer is right */
+  S.selfieUp={};
+  function preSelfie(t,c,s){
+    if(!isTour()||(s&&(s.status==="correct"||s.status==="skipped"))||huntStatus()!=="live"||!amCaptain(t))return "";
+    const id=subId(t.id,c.id);
+    if(S.selfieUp[id])return `<p class="msg ok">Selfie added. Your +${TEAM_BONUS} bonus points count once you answer this question. Everyone can see it on the Photos tab.</p>`;
+    const d=S.draft[c.id]||{};
+    return `<div class="answer"><label class="f" for="bp-${c.id}">Add selfie for bonus points: +${TEAM_BONUS} points<input type="file" id="bp-${c.id}" data-bphoto="${c.id}" accept="image/*" capture="user"></label>
+    ${d.bphoto?`<img class="preview" src="${d.bphoto}" alt="Your team selfie">`:""}
+    <div class="row"><button class="btn sm" data-preselfie="${c.id}" ${!d.bphoto||S.busy?"disabled":""}>Add selfie</button></div>
+    ${S.msg["b"+c.id]?`<p class="msg ${S.msg["b"+c.id][0]}">${esc(S.msg["b"+c.id][1])}</p>`:""}</div>`;
+  }
+  async function preSelfieSave(cid){
+    const t=myTeam();if(!amCaptain(t)||huntStatus()!=="live")return;const id=subId(t.id,cid),d=S.draft[cid]||{};if(!d.bphoto)return;
+    S.busy=true;render();
+    try{await HD.doc("photos/"+id+"-bonus").set({id:id+"-bonus",team:t.id,clue:cid,img:d.bphoto});S.selfieUp[id]=true;S.draft[cid]={...d,bphoto:null};S.msg["b"+cid]=null}
+    catch(e){S.busy=false;return fail(e,"b"+cid)}
+    S.busy=false;render();
+  }
+  document.addEventListener("click",e=>{const p=e.target.closest("[data-preselfie]");if(p)preSelfieSave(p.dataset.preselfie)});
   async function submitTask(cid,video){
     const t=myTeam();if(!amCaptain(t)||huntStatus()!=="live")return;const id=subId(t.id,cid),d=S.draft[cid]||{};
     if(S.subs[id]&&S.subs[id].status==="correct")return;
@@ -1616,7 +1639,7 @@ boot();
     const team=el.querySelector('[data-tab="team"]');if(team)team.before(btn);else el.appendChild(btn);
     const board=el.querySelector('[data-tab="board"]');if(board)board.textContent="Scores";
     el.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x.dataset.tab===S.tab)))};
-  questRules=function(){const r=_rules();return isTour()?r+`<section class="rules"><h3>Bucky questions</h3><p>Five stops are Bucky questions: there's nothing to type. The captain uploads the photo (or, for the stand-up bit, taps that you filmed it) for <b>${BASE} points</b>.</p><h3>Selfie bonus</h3><p>After you answer an art question, the captain can add a team selfie with the art for <b>+${TEAM_BONUS} bonus points</b>. Selfies show up on the Photos tab, and the bonus counts on the Scores tab.</p></section>`:r};
+  questRules=function(){const r=_rules();return isTour()?r+`<section class="rules"><h3>Bucky questions</h3><p>Five stops are Bucky questions: there's nothing to type. The captain uploads the photo (or, for the stand-up bit, taps that you filmed it) for <b>${BASE} points</b>.</p><h3>Selfie bonus</h3><p>On any art question, the captain can add a team selfie with the art for <b>+${TEAM_BONUS} bonus points</b>, before or after answering. The bonus counts once the answer is right. Selfies show up on the Photos tab, and the bonus counts on the Scores tab.</p></section>`:r};
   /* Selfie bonus: once an art question is answered, the captain can add a team selfie with the art for +25.
      The selfie goes on the Photos tab; the bonus is counted from the saved selfie (subs.bonusPhoto=="saved"). */
   const selfieOn=s=>!!(s&&s.status==="correct"&&s.bonusPhoto==="saved"&&!s.teamBonus&&!(clueById[s.clue]||{}).task);
@@ -1628,11 +1651,11 @@ boot();
     if(!isTour())return _qpb(t,c,s);
     if(s.bonusPhoto==="saved")return `<p class="msg ok">Selfie added: <b>+${TEAM_BONUS} bonus points</b>. Everyone can see it on the Photos tab.</p>`;
     if(huntStatus()!=="live")return "";
-    if(!amCaptain(t))return `<p class="small muted">Bonus: your captain${captainOf(t)?`, ${esc(captainOf(t))},`:""} can add a team selfie with this art for +${TEAM_BONUS} points.</p>`;
+    if(!amCaptain(t))return `<p class="small muted">Your captain${captainOf(t)?`, ${esc(captainOf(t))},`:""} can add a selfie for bonus points: +${TEAM_BONUS} points.</p>`;
     const d=S.draft[c.id]||{};
-    return `<div class="answer"><label class="f" for="bp-${c.id}">Bonus: add a team selfie with the art for +${TEAM_BONUS} points<input type="file" id="bp-${c.id}" data-bphoto="${c.id}" accept="image/*" capture="user"></label>
+    return `<div class="answer"><label class="f" for="bp-${c.id}">Add selfie for bonus points: +${TEAM_BONUS} points<input type="file" id="bp-${c.id}" data-bphoto="${c.id}" accept="image/*" capture="user"></label>
     ${d.bphoto?`<img class="preview" src="${d.bphoto}" alt="Your team selfie">`:""}
-    <div class="row"><button class="btn sm" data-bsubmit="${c.id}" ${!d.bphoto||S.busy?"disabled":""}>Add selfie · +${TEAM_BONUS} pts</button></div>
+    <div class="row"><button class="btn sm" data-bsubmit="${c.id}" ${!d.bphoto||S.busy?"disabled":""}>Add selfie</button></div>
     ${S.msg["b"+c.id]?`<p class="msg ${S.msg["b"+c.id][0]}">${esc(S.msg["b"+c.id][1])}</p>`:""}</div>`;
   };
   /* captains are chosen, so the captain's name is stored on the team */
