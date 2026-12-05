@@ -1760,8 +1760,41 @@ boot();
     const byRank=series.slice().sort((a,b)=>b.score-a.score);
     return html+svg+`<ul class="legend">${byRank.map((sr,i)=>`<li><span class="sw" style="background:${teamColor(sr.t)}"></span>${ordinal(i+1)} ${esc(sr.t.name)} · ${sr.score}</li>`).join("")}</ul></section>`;
   }
+  /* Captains can rename the team right from the top of the Hunt page and from the Scores tab */
+  S.renOpen=null;
+  function renameBit(t,where){
+    if(!t||!amCaptain(t)||!["live","upcoming"].includes(huntStatus()))return {btn:"",form:""};
+    const m=S.msg["ren-"+where];
+    if(S.renOpen!==where)return {btn:` <button type="button" class="linkish renbtn" data-renopen="${where}">Rename team</button>`,form:m?`<p class="msg ${m[0]}">${esc(m[1])}</p>`:""};
+    return {btn:"",form:`<form class="panel renInline" data-ren="${where}"><label class="f" for="ren-${where}">Team name<input type="text" id="ren-${where}" data-renin="1" maxlength="40" autocomplete="off" value="${esc(S.renVal??t.name)}"></label>
+      <div class="row"><button class="btn sm" type="submit" ${S.busy?"disabled":""}>Save name</button><button class="btn ghost sm" type="button" data-renclose="1">Cancel</button>${m?`<span class="msg ${m[0]}">${esc(m[1])}</span>`:""}</div></form>`};
+  }
+  const renCss=document.createElement("style");renCss.textContent=`.renbtn{font-size:13px;margin-left:4px}.qtop .renbtn{white-space:nowrap}.myteam{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;margin:4px 0 12px}`;document.head.appendChild(renCss);
+  const _qvRen=questView;
+  questView=function(t,r){let html=_qvRen(t,r);if(!isTour())return html;
+    const R=renameBit(t,"top");if(!R.btn&&!R.form)return html;
+    const head=`<div class="qtop"><h2>${esc(t.name)}</h2>`,i=html.indexOf(head);if(i<0)return html;
+    const end=html.indexOf("</div>",i+head.length)+6;
+    return html.slice(0,i)+head+R.btn+html.slice(i+head.length,end)+R.form+html.slice(end)};
   const _vb=viewBoard;
-  viewBoard=function(){return isTour()?_vb()+raceChart():_vb()};
+  viewBoard=function(){if(!isTour())return _vb();let html=_vb();const t=myTeam();
+    if(t&&amCaptain(t)){const R=renameBit(t,"board");const line=`<div class="myteam small"><span>Your team: <b>${esc(t.name)}</b></span>${R.btn}</div>${R.form}`;
+      const k=html.indexOf("</section>");if(k>=0)html=html.slice(0,k+10)+line+html.slice(k+10)}
+    return html+raceChart()};
+  document.addEventListener("click",e=>{const o=e.target.closest("[data-renopen]");
+    if(o){S.renOpen=o.dataset.renopen;S.renVal=undefined;S.msg["ren-"+S.renOpen]=null;render();const el=document.getElementById("ren-"+S.renOpen);if(el){el.focus();el.select()}return}
+    if(e.target.closest("[data-renclose]")){S.renOpen=null;S.renVal=undefined;render()}});
+  document.addEventListener("input",e=>{if(e.target&&e.target.dataset&&e.target.dataset.renin)S.renVal=e.target.value});
+  document.addEventListener("submit",async e=>{const f=e.target.closest&&e.target.closest(".renInline");if(!f)return;e.preventDefault();
+    const where=f.dataset.ren,t=myTeam();if(!t||!amCaptain(t))return;
+    const v=(document.getElementById("ren-"+where)?.value||"").trim().replace(/\s+/g," ");document.activeElement?.blur();
+    if(!v){S.msg["ren-"+where]=["bad","Enter a name."];return render()}
+    if(v===t.name){S.renOpen=null;S.renVal=undefined;return render()}
+    if(Object.values(S.teams).some(x=>x.id!==t.id&&String(x.name||"").toLowerCase()===v.toLowerCase())){S.msg["ren-"+where]=["bad","That name is taken."];return render()}
+    S.busy=true;render();
+    try{await HD.doc("teams/"+t.id).update({name:v});S.teams[t.id]={...S.teams[t.id],name:v};S.renOpen=null;S.renVal=undefined;S.msg["ren-"+where]=["ok","Team renamed to "+v+"."];setTimeout(()=>{if(S.msg["ren-"+where]&&S.msg["ren-"+where][0]==="ok"){S.msg["ren-"+where]=null;render()}},4000)}
+    catch(err){S.busy=false;return fail(err,"ren-"+where)}
+    S.busy=false;render()});
   /* "Build your own hunt" lives behind a button on the home page */
   const _tours=toursPanel,_builder=builderPanel;
   toursPanel=function(){return `<section class="buildmore"><button type="button" class="btn ghost buildtoggle" data-buildtoggle="1" aria-expanded="${!!S.buildOpen}"><span>Build your own hunt</span><span aria-hidden="true">${S.buildOpen?"▴":"▾"}</span></button>${S.buildOpen?`<div class="buildbody">${_tours()}${_builder()}</div>`:""}</section>`};
