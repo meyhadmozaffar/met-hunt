@@ -1484,6 +1484,10 @@ boot();
   /* locations show the collection and floor only, never the exact gallery number */
   const _wf=whereFor;
   whereFor=function(c){const w=_wf(c);return c&&/^(bk|tk)-/.test(c.id)?String(w).replace(/\s*\(Gallery \d+\)/g,"").replace(/\s*·\s*Gallery \d+/g,""):w};
+  /* the one hint for each art question is its gallery number */
+  const _ch=clueHints,_hl=hintLabel;
+  clueHints=function(c){return c&&/^bk-/.test(c.id)&&c.hints&&c.hints[1]?[["Go to",c.hints[1]]]:_ch(c)};
+  hintLabel=function(n){return isTour()?"Reveal gallery number":_hl(n)};
   const R=str=>str.split(" ").map(x=>x.startsWith("tk-")?x:"bk-"+x);
   /* art questions in walking order (Dendur last); Bucky questions can be answered any time */
   const ART_ROUTES={A:R("labille b5 c3 b6 a8 a3 a2 w0 a4 b2"),B:R("c5 a9 constantine d9 c4 a5 c1 a3 d6 b2")};
