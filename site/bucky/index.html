@@ -1638,6 +1638,7 @@ boot();
     const chip=stt==="correct"?`<span class="chip ok">+${st.points}</span>`:`<span class="chip">${c.task?BASE:pts(n)} pts</span>`;
     return `<li class="clue ${open?"open":""}${c.task?" bq":""}"><button class="head" data-open="${c.id}" aria-expanded="${open}"><span class="num">${num}</span><span class="ct"><b>${esc(c.title)}</b><span>${esc(whereFor(c))}</span></span>${chip}</button>${open?`<div class="body">${clueBody(t,c,st,n)}</div>`:""}</li>`};
   function standing(t){const L=ranked();if(L.length<2)return "";const i=L.findIndex(x=>x.t.id===t.id),lead=L[0];
+    if(!lead.s.score)return `<p class="standing">${L.length} teams are playing and nobody has scored yet. <button type="button" class="linkish" data-tab="board">See scores</button></p>`;
     const where=i<0?"":`${esc(t.name)} is <b>${ordinal(i+1)}</b> of ${L.length} with ${L[i].s.score}`;
     const leader=lead.t.id===t.id?(L[1]&&L[1].s.score===lead.s.score?" · tied for the lead":" · in the lead!"):` · ${esc(lead.t.name)} leads with ${lead.s.score}`;
     return `<p class="standing">${where}${leader} <button type="button" class="linkish" data-tab="board">See scores</button></p>`}
@@ -1649,7 +1650,7 @@ boot();
       .replace("Stops are listed in walking order.","The art questions are in walking order and end at the Temple of Dendur. Bucky questions can be done any time.")
       .replace("See who's ahead on the Leaderboard tab.","See who's ahead on the Scores tab.")
       .replace(/<span class="rbadge"><span class="dot"><\/span>[^<]*<\/span>\s*/,"");
-    const cap=t.captainUid?`<p class="small">Captain: <b>${esc(t.captainName||"")}</b>${t.captainUid===uid()?" (you)":""}</p>`
+    const cap=t.captainUid?`<p class="small">Captain: <b>${esc(t.captainName||"")}</b>${t.captainUid===uid()?` (you) · <button type="button" class="linkish" data-tab="team">Rename team</button>`:""}</p>`
       :`<div class="banner">${esc(t.name)} doesn't have a captain yet. The captain enters the answers and photos. <button class="btn sm" type="button" data-becap="1">Be the captain</button></div>`;
     h=h.replace(/<ol class="clues"><\/ol>$/,"");
     return h+standing(t)+cap+(S.msg.cap?`<p class="msg pend">${esc(S.msg.cap)}</p>`:"")
