@@ -1647,7 +1647,10 @@ boot();
   const _stats=stats;
   stats=function(t,SUBS=S.subs){const r=_stats(t,SUBS);if(!isTour())return r;
     const n=Object.values(SUBS).filter(x=>x.team===t.id&&selfieOn(x)&&SUBS[subId(t.id,x.clue)]===x).length;
-    return {...r,score:r.score+n*TEAM_BONUS,bonus:n*TEAM_BONUS,selfies:n}};
+    const rt=routeById[t.route];
+    const cells=(rt?rt.clues:[]).map(c=>{const x=SUBS[subId(t.id,c.id)];if(!x)return "";
+      if(x.status==="correct")return c.task?"bucky":selfieOn(x)?"selfie":"ok";return x.status==="pending"?"pend":""});
+    return {...r,score:r.score+n*TEAM_BONUS,bonus:n*TEAM_BONUS,selfies:n,cells}};
   questPhotoBox=function(t,c,s){
     if(!isTour())return _qpb(t,c,s);
     if(s.bonusPhoto==="saved")return `<p class="msg ok">Selfie added: <b>+${TEAM_BONUS} bonus points</b>. Everyone can see it on the Photos tab.</p>`;
@@ -1777,7 +1780,16 @@ boot();
     const end=html.indexOf("</div>",i+head.length)+6;
     return html.slice(0,i)+head+R.btn+html.slice(i+head.length,end)+R.form+html.slice(end)};
   const _vb=viewBoard;
+  const keyCss=document.createElement("style");keyCss.textContent=`:root{--selfie:#C68B00;--bucky:#8A1C2B}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--selfie:#F2C14E;--bucky:#E7848F}}
+:root[data-theme="dark"]{--selfie:#F2C14E;--bucky:#E7848F}
+.bar i.selfie{background:var(--selfie)}.bar i.bucky{background:var(--bucky)}
+.barkey{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 12px;padding:0;list-style:none;font-size:13px;color:var(--fg)}
+.barkey li{display:flex;align-items:center;gap:6px}.barkey i{width:16px;height:6px;border-radius:1px;display:inline-block;flex:none}
+.barkey i.ok{background:var(--ok)}.barkey i.selfie{background:var(--selfie)}.barkey i.bucky{background:var(--bucky)}`;document.head.appendChild(keyCss);
+  const barKey=`<ul class="barkey" aria-label="What the colors in each team's bar mean"><li><i class="ok"></i>Correct answer</li><li><i class="selfie"></i>Selfie bonus earned</li><li><i class="bucky"></i>Bucky question done</li></ul>`;
   viewBoard=function(){if(!isTour())return _vb();let html=_vb();const t=myTeam();
+    {const k=html.indexOf('<div class="lb">');if(k>=0)html=html.slice(0,k)+barKey+html.slice(k)}
     if(t&&amCaptain(t)){const R=renameBit(t,"board");const line=`<div class="myteam small"><span>Your team: <b>${esc(t.name)}</b></span>${R.btn}</div>${R.form}`;
       const k=html.indexOf("</section>");if(k>=0)html=html.slice(0,k+10)+line+html.slice(k+10)}
     return html+raceChart()};
